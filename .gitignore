@@ -1,0 +1,28 @@
+# Python
+# Byte-code files
+*.pyc
+__pycache__/
+
+# Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Editor files/folders
+.vscode/
+.idea/
+
+# Distribution / build files
+dist/
+build/
+*.egg-info/
+.coverage
+
+# Logs and databases
+*.log
+*.sqlite
+/db.sqlite3
+
+# Environment variables file
+.env
