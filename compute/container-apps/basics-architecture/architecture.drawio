@@ -1,0 +1,115 @@
+<mxfile host="65bd71144e">
+    <diagram id="azure-ca-cosmos-arch" name="Azure Container App &amp; Cosmos DB Architecture">
+        <mxGraphModel dx="3310" dy="1443" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" background="none" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title-box" value="Azure Container App + Parameterized Azure Cosmos DB Architecture (Bicep Deployment)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0078D4;fontColor=#ffffff;strokeColor=#005A9E;fontSize=16;fontStyle=1;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="20" width="1280" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="client-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#ADB5BD;dashed=1;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="250" width="140" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="client-icon" value="HTTPS Client /&#10;API Consumer" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontStyle=1;image=img/lib/azure2/identity/Users.svg;" parent="1" vertex="1">
+                    <mxGeometry x="98" y="275" width="64" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="rg-app" value="Application Resource Group (targetScope = 'resourceGroup')" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=45;spacingTop=8;fontSize=14;fontStyle=1;fillColor=#F3F9FD;strokeColor=#0078D4;strokeWidth=2;dashed=1;dashPattern=8 4;" parent="1" vertex="1">
+                    <mxGeometry x="260" y="90" width="580" height="630" as="geometry"/>
+                </mxCell>
+                <mxCell id="rg-app-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/general/Resource_Groups.svg;" parent="1" vertex="1">
+                    <mxGeometry x="272" y="96" width="28" height="27" as="geometry"/>
+                </mxCell>
+                <mxCell id="cae-box" value="Container Apps Managed Environment&#10;(modules/container-app-environment.bicep)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=48;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.5;" parent="1" vertex="1">
+                    <mxGeometry x="295" y="145" width="510" height="330" as="geometry"/>
+                </mxCell>
+                <mxCell id="cae-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/other/Container_App_Environments.svg;" parent="1" vertex="1">
+                    <mxGeometry x="306" y="152" width="32" height="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="ca-card" value="Azure Container App (modules/container-app.bicep)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=48;spacingTop=8;fontSize=12;fontStyle=1;fillColor=#EBF5FB;strokeColor=#2874A6;strokeWidth=1.5;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="205" width="450" height="245" as="geometry"/>
+                </mxCell>
+                <mxCell id="ca-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/other/Worker_Container_App.svg;" parent="1" vertex="1">
+                    <mxGeometry x="335" y="210" width="32" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ca-ingress" value="HTTPS Ingress&#10;Port: 8080 (Auto-Scale 1..5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E6F1;strokeColor=#2874A6;fontSize=11;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="345" y="255" width="175" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="mi-box" value="Managed Identity&#10;(System / User-Assigned)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F8F5;strokeColor=#117864;fontSize=11;fontStyle=1;spacingLeft=32;align=left;" parent="1" vertex="1">
+                    <mxGeometry x="545" y="255" width="210" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="mi-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/identity/Managed_Identities.svg;" parent="1" vertex="1">
+                    <mxGeometry x="553" y="263" width="26" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="env-vars" value="&lt;b&gt;Injected Cosmos DB Environment Variables:&lt;/b&gt;&lt;br&gt;&amp;bull; &lt;font face=&quot;Courier New&quot;&gt;COSMOS_ENDPOINT&lt;/font&gt; = https://&amp;lt;account&amp;gt;.documents.azure.com:443/&lt;br&gt;&amp;bull; &lt;font face=&quot;Courier New&quot;&gt;COSMOS_DATABASE_NAME&lt;/font&gt; = &amp;lt;cosmosDatabaseName&amp;gt;&lt;br&gt;&amp;bull; &lt;font face=&quot;Courier New&quot;&gt;COSMOS_CONTAINER_NAME&lt;/font&gt; = &amp;lt;cosmosContainers[0].name&amp;gt;&lt;br&gt;&amp;bull; &lt;font face=&quot;Courier New&quot;&gt;COSMOS_CONTAINERS&lt;/font&gt; = users,orders" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#5499C7;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="345" y="315" width="410" height="115" as="geometry"/>
+                </mxCell>
+                <mxCell id="law-box" value="Log Analytics Workspace&#10;(Container &amp; System Logs, 30d Retention)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=55;fillColor=#FFFFFF;strokeColor=#0078D4;fontSize=12;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="295" y="520" width="330" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="law-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/analytics/Log_Analytics_Workspaces.svg;" parent="1" vertex="1">
+                    <mxGeometry x="308" y="534" width="36" height="36" as="geometry"/>
+                </mxCell>
+                <mxCell id="acr-box" value="Container Registry&#10;(Public MCR or Private ACR)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=50;fillColor=#FFFFFF;strokeColor=#6C757D;dashed=1;fontSize=11;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="295" y="615" width="330" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="acr-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/containers/Container_Registries.svg;" parent="1" vertex="1">
+                    <mxGeometry x="308" y="631" width="36" height="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="rg-cosmos" value="Cosmos DB Resource Group (Same or Cross-RG Scope)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=45;spacingTop=8;fontSize=14;fontStyle=1;fillColor=#F4ECF7;strokeColor=#7D3C98;strokeWidth=2;dashed=1;dashPattern=8 4;" parent="1" vertex="1">
+                    <mxGeometry x="900" y="90" width="440" height="630" as="geometry"/>
+                </mxCell>
+                <mxCell id="rg-cosmos-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/general/Resource_Groups.svg;" parent="1" vertex="1">
+                    <mxGeometry x="912" y="96" width="28" height="27" as="geometry"/>
+                </mxCell>
+                <mxCell id="cosmos-account" value="Existing Azure Cosmos DB Account&#10;resource cosmosAccount '...' existing&#10;(NoSQL / SQL API)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=55;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#FFFFFF;strokeColor=#7D3C98;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="930" y="145" width="380" height="535" as="geometry"/>
+                </mxCell>
+                <mxCell id="cosmos-icon" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/databases/Azure_Cosmos_DB.svg;" parent="1" vertex="1">
+                    <mxGeometry x="942" y="152" width="38" height="38" as="geometry"/>
+                </mxCell>
+                <mxCell id="rbac-card" value="&lt;b&gt;Cosmos DB SQL Role Assignment&lt;/b&gt;&lt;br&gt;&lt;i&gt;(modules/cosmos-role-assignment.bicep)&lt;/i&gt;&lt;br&gt;Role: &lt;b&gt;Cosmos DB Built-in Data Contributor&lt;/b&gt;&lt;br&gt;Role ID: &lt;font face=&quot;Courier New&quot;&gt;00000000-0000-0000-0000-000000000002&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#E8F8F5;strokeColor=#117864;strokeWidth=1.5;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="955" y="215" width="330" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="cosmos-db-box" value="Parameterized SQL Database: cosmosDatabaseName&#10;(modules/cosmos-db.bicep)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=10;fontSize=12;fontStyle=1;fillColor=#F5EEF8;strokeColor=#8E44AD;strokeWidth=1.5;" parent="1" vertex="1">
+                    <mxGeometry x="955" y="320" width="330" height="335" as="geometry"/>
+                </mxCell>
+                <mxCell id="container-1" value="&lt;b&gt;Container 1: users&lt;/b&gt; (Parameterized)&lt;br&gt;Partition Key: &lt;font face=&quot;Courier New&quot;&gt;/userId&lt;/font&gt; (Hash v2)&lt;br&gt;Indexing: Consistent | Optional RU/s or Autoscale" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#8E44AD;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="975" y="370" width="290" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="container-2" value="&lt;b&gt;Container 2: orders&lt;/b&gt; (Parameterized)&lt;br&gt;Partition Key: &lt;font face=&quot;Courier New&quot;&gt;/customerId&lt;/font&gt; (Hash v2)&lt;br&gt;Default TTL: &lt;font face=&quot;Courier New&quot;&gt;-1&lt;/font&gt; | Optional RU/s or Autoscale" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#8E44AD;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="975" y="465" width="290" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="container-n" value="&lt;b&gt;Container N: cosmosContainers[i]&lt;/b&gt;&lt;br&gt;Looped dynamically via &lt;font face=&quot;Courier New&quot;&gt;cosmosContainerConfig[]&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#8E44AD;dashed=1;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="975" y="560" width="290" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="footer-box" value="&lt;b&gt;Bicep Deployment Flow (main.bicep + main.bicepparam):&lt;/b&gt;  1. &lt;font face=&quot;Courier New&quot;&gt;modules/cosmos-db.bicep&lt;/font&gt; references existing Cosmos account &amp;amp; provisions DB/containers &amp;rarr; 2. &lt;font face=&quot;Courier New&quot;&gt;modules/container-app-environment.bicep&lt;/font&gt; creates Log Analytics &amp;amp; Environment &amp;rarr; 3. &lt;font face=&quot;Courier New&quot;&gt;modules/container-app.bicep&lt;/font&gt; deploys Container App with Cosmos outputs &amp;rarr; 4. &lt;font face=&quot;Courier New&quot;&gt;modules/cosmos-role-assignment.bicep&lt;/font&gt; binds Managed Identity to Cosmos Data Plane RBAC." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=16;fillColor=#FFF9DB;strokeColor=#F59F00;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="750" width="1280" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-client-ca" value="HTTPS :443" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0078D4;strokeWidth=2;fontStyle=1;fontSize=11;" parent="1" source="client-box" target="ca-ingress" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-mi-rbac" value="1. Entra ID Token Auth&#10;(DefaultAzureCredential)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#117864;strokeWidth=2;dashed=1;fontStyle=1;fontSize=11;" parent="1" source="mi-box" target="rbac-card" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-ca-cosmos" value="2. Data Plane SDK Operations&#10;(HTTPS :443 to COSMOS_ENDPOINT)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7D3C98;strokeWidth=2.5;fontStyle=1;fontSize=11;" parent="1" source="env-vars" target="cosmos-db-box" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-cae-law" value="App &amp; System Logs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0078D4;strokeWidth=1.5;fontSize=11;" parent="1" source="cae-box" target="law-box" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="460" y="495"/>
+                            <mxPoint x="460" y="495"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-ca-acr" value="Pull Container Image&#10;(via Managed Identity)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;fontSize=11;" parent="1" source="ca-card" target="acr-box" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="700" y="648"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
