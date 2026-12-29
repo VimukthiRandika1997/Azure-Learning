@@ -33,6 +33,72 @@ The orchestrator validates requests and uses Pydantic schemas for plans, subtask
 
 The document endpoint currently passes the supplied document content or location into the workflow objective; it does not upload a file into the worker sandbox or fetch a remote URL. The direct PDF extraction path requires a file path that is already available inside the worker environment.
 
+## Sequence diagram
+
+This sequence shows one request from planning through sandbox execution, review, and synthesis. In a streaming request, the API also forwards workflow progress events to the client over SSE while these stages run.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant Orchestrator as FastAPI API and workflow
+    participant Agents as Planner, reviewer, synthesizer
+    participant AOAI as Azure OpenAI deployment
+    participant Manager as Sandbox manager
+    participant Group as ACA Sandbox Group
+    participant ACR as Azure Container Registry
+    participant Worker as Worker service
+    participant Egress as Sandbox egress policy
+
+    Client->>Orchestrator: Submit objective
+    Orchestrator->>Agents: Plan objective
+    Agents->>AOAI: Generate task plan using orchestrator identity
+    AOAI-->>Agents: Structured task plan
+    Agents-->>Orchestrator: Subtasks
+
+    loop Review waves, up to MAX_REVIEW_WAVES
+        par One branch per subtask, limited by MAX_PARALLEL_WORKERS
+            Orchestrator->>Manager: Execute subtask
+            Manager->>Group: Ensure cached worker disk image
+            opt Worker disk image needs to be created or refreshed
+                Group->>ACR: Pull worker image using group identity
+                ACR-->>Group: Worker image
+            end
+            Manager->>Group: Create ephemeral sandbox
+            Group-->>Manager: Sandbox endpoint on port 8080
+            Manager->>Worker: GET /health, then POST /execute
+            opt Worker task calls Azure OpenAI
+                Worker->>Egress: Send model request
+                Egress->>AOAI: Add Entra bearer token and forward request
+                AOAI-->>Egress: Model response
+                Egress-->>Worker: Model response
+            end
+            Worker-->>Manager: WorkerFinding
+            Manager->>Group: Delete ephemeral sandbox
+            Manager-->>Orchestrator: WorkerFinding
+        and Remaining subtasks in this wave
+            Note over Manager,Worker: The same sandbox lifecycle runs concurrently for each remaining subtask.
+        end
+
+        Orchestrator->>Agents: Review collected findings
+        Agents->>AOAI: Evaluate completeness and correctness
+        AOAI-->>Agents: Review result
+        alt Follow-up tasks requested and another wave remains
+            Agents-->>Orchestrator: Follow-up subtasks
+        else Approved, no follow-up tasks, or review limit reached
+            Agents-->>Orchestrator: Review decision
+        end
+    end
+
+    Orchestrator->>Agents: Synthesize final result
+    Agents->>AOAI: Consolidate findings and review rationale
+    AOAI-->>Agents: Final report
+    Agents-->>Orchestrator: SwarmResult
+    Orchestrator-->>Client: JSON result or final SSE event
+
+    Note over Client,Orchestrator: POST /api/swarm/execute returns JSON. GET /api/swarm/stream sends progress and the final result over SSE.
+```
+
 ## High-level view: agents and runtime technologies
 
 | Component | Responsibility | Main technologies |
