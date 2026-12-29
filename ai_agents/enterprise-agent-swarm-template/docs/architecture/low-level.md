@@ -6,20 +6,20 @@ This deployment view names the Azure resources, identity assignments, ports, and
 flowchart LR
     Developer["Developer / azd"] -.->|provision Bicep and build/push orchestrator image| ACR
     Developer -.->|postprovision build and push worker image| ACR
-    Client["User or client"] -->|HTTPS| Ingress
+    Client["User or client"] -->|1. HTTPS request| Ingress
 
     subgraph ResourceGroup["Azure resource group"]
         subgraph ACAEnvironment["ACA managed environment"]
-            Ingress["External Container Apps ingress<br/>HTTP target port 8000"] --> Orchestrator["Orchestrator Container App<br/>FastAPI, workflow engine<br/>min 1 / max 5 replicas"]
+            Ingress["External Container Apps ingress<br/>HTTP target port 8000"] -->|1. Route request| Orchestrator["Orchestrator Container App<br/>FastAPI, planner, workflow engine,<br/>reviewer, synthesizer<br/>min 1 / max 5 replicas"]
         end
 
         ACR["Azure Container Registry<br/>admin user disabled"]
 
         subgraph SandboxResources["ACA Sandbox Group and runtime"]
-            Group["Microsoft.App / sandboxGroups"] --> DiskImage["Worker disk image<br/>cached in sandbox group"]
-            DiskImage --> Sandbox["Ephemeral sandbox microVM<br/>worker FastAPI on port 8080<br/>anonymous port auth in current code"]
-            Sandbox --> Worker["Worker agent<br/>code and document tools"]
-            Worker --> Egress["Sandbox EgressPolicy<br/>Full inspection<br/>default action: Deny"]
+            Group["Microsoft.App / sandboxGroups"] -->|3. Use cached image| DiskImage["Worker disk image<br/>cached in sandbox group"]
+            DiskImage -->|3. Start isolated worker| Sandbox["Ephemeral sandbox microVM<br/>worker FastAPI on port 8080<br/>anonymous port auth in current code"]
+            Sandbox -->|3. Run worker agent| Worker["Worker agent<br/>code and document tools"]
+            Worker -->|3. Optional model request| Egress["Sandbox EgressPolicy<br/>Full inspection<br/>default action: Deny"]
         end
 
         subgraph AIResources["Azure AI resources"]
@@ -34,6 +34,8 @@ flowchart LR
         GroupIdentity["User-assigned identity<br/>sandbox group"]
     end
 
+    Orchestrator -->|6. Return JSON result or SSE progress| Client
+
     ACR -->|orchestrator image| Orchestrator
     ACR -->|worker image source; pulled by group identity| DiskImage
     Orchestrator -.->|identity attached| OrchestratorIdentity
@@ -45,10 +47,10 @@ flowchart LR
     GroupIdentity -.->|Cognitive Services OpenAI User| AIAccount
     GroupIdentity -.->|Foundry User| Foundry
 
-    Orchestrator -->|Sandbox SDK: ensure image, create and delete| Group
-    Orchestrator <-->|health check and POST /execute via returned sandbox URL| Worker
-    Orchestrator -->|Azure OpenAI calls using Entra identity| Deployment
-    Egress -->|matched model host: set Authorization bearer token| Deployment
+    Orchestrator -->|3. Sandbox SDK: ensure image, create and delete| Group
+    Orchestrator <-->|3. Health check and POST /execute<br/>3. WorkerFinding response| Worker
+    Orchestrator -->|2, 4, 5. Planner, reviewer, and synthesis calls| Deployment
+    Egress -->|3. Worker model call; set Authorization bearer token| Deployment
     Egress -.->|telemetry host allow-list| AppInsights
     Orchestrator -.->|Azure Monitor OpenTelemetry| AppInsights
     Egress -.->|Foundry host rule configured| Foundry
@@ -67,13 +69,17 @@ flowchart LR
     class AppInsights,LogAnalytics observability
 ```
 
-## Execution sequence
+## Numbered runtime flow
 
-1. `azd` provisions the Bicep resources, builds and pushes the orchestrator image, then runs the post-provision hook that builds the worker image into ACR.
-2. The orchestrator uses its identity to authenticate to Azure OpenAI and to manage the sandbox group. The sandbox group identity pulls the worker image and is referenced by the sandbox egress policy.
-3. For a task wave, the manager ensures a disk image is ready and asks the sandbox group to start one sandbox per task. It passes task fields, model endpoint settings, and trace context as sandbox environment values.
-4. The manager polls the returned port URL, posts the task JSON to `/execute`, and receives a `WorkerFinding`. The worker may call Azure OpenAI; ACA's egress policy applies the host rules and identity token transformation. The manager deletes the sandbox in its cleanup path.
-5. The reviewer can request another wave. After approval or the configured wave limit, the synthesizer returns a final result through the REST response or SSE stream.
+1. The client sends a request through external ingress to the orchestrator API.
+2. The planner decomposes the objective and calls Azure OpenAI with the orchestrator identity.
+3. The manager ensures the worker disk image is ready, creates one sandbox per subtask, posts each task to `/execute`, collects `WorkerFinding` responses, and deletes the sandboxes. Worker model calls pass through ACA egress policy.
+4. The reviewer evaluates the combined findings. If it requests more work, the engine starts another step 3 wave within the configured limit.
+5. The synthesizer calls Azure OpenAI and assembles the approved findings into the final report.
+6. The API returns the result as JSON or streams progress through SSE.
+
+The numbers mark runtime flow. Deployment, RBAC, and telemetry arrows are cross-cutting relationships and remain unnumbered.
+
 
 ## Deployment details and boundaries
 

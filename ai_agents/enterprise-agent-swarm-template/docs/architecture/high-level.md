@@ -4,40 +4,41 @@ This view shows the runtime request path and the main service boundaries. It ref
 
 ```mermaid
 flowchart LR
-    Client["User or client"] -->|HTTPS request| Ingress["Container Apps external ingress<br/>target port 8000"]
+    Client["User or client"] -->|1. Submit objective over HTTPS| Ingress["Container Apps external ingress<br/>target port 8000"]
 
     subgraph AppEnv["Azure Container Apps managed environment"]
-        Ingress --> API["Orchestrator Container App<br/>FastAPI REST and SSE"]
-        API --> Engine["Swarm workflow engine"]
-        Engine -->|plan objective| Planner["Planner agent"]
-        Planner -->|task plan| Engine
-        Engine -->|parallel task wave| Manager["Sandbox manager"]
-        Manager -->|worker findings| Engine
-        Engine -->|aggregate findings| Reviewer["Reviewer agent"]
-        Reviewer -->|approval or follow-up tasks| Engine
-        Engine -->|approved findings| Synth["Synthesizer agent"]
-        Synth -->|final report| API
+        Ingress -->|1. Route to port 8000| API["Orchestrator Container App<br/>FastAPI REST and SSE"]
+        API -->|1. Start workflow| Engine["Swarm workflow engine"]
+        Engine -->|2. Plan objective| Planner["Planner agent"]
+        Planner -->|2. Return task plan| Engine
+        Engine -->|3. Dispatch parallel task wave| Manager["Sandbox manager"]
+        Manager -->|3e. Send findings to engine| Engine
+        Engine -->|4. Review aggregate findings| Reviewer["Reviewer agent"]
+        Reviewer -->|4. Approve or return follow-up tasks| Engine
+        Engine -->|5. Send approved findings| Synth["Synthesizer agent"]
+        Synth -->|5. Return final report| API
     end
 
     subgraph SandboxGroup["Azure Container Apps Sandbox Group"]
         GroupControl["Sandbox group control plane"]
         Sandboxes["Ephemeral Linux microVMs<br/>one worker sandbox per subtask<br/>worker API on port 8080"]
         Egress["Per-sandbox egress policy<br/>default deny; selected host rules"]
-        GroupControl -->|start one per task| Sandboxes
-        Sandboxes --> Egress
+        GroupControl -->|3b. Start one sandbox per task| Sandboxes
+        Sandboxes -->|3. Optional worker model request| Egress
     end
 
-    Manager -->|ensure image and create sandbox| GroupControl
-    Manager -->|POST /execute| Sandboxes
+    Manager -->|3a. Ensure image and create sandbox| GroupControl
+    Manager -->|3c. POST task to /execute| Sandboxes
+    Sandboxes -->|3d. Return WorkerFinding| Manager
     ACR["Azure Container Registry<br/>worker image"] -->|disk image source| GroupControl
 
     Model["Azure AI Services<br/>Azure OpenAI deployment"]
-    Planner -->|model call with orchestrator identity| Model
-    Reviewer -->|review call with orchestrator identity| Model
-    Synth -->|synthesis call with orchestrator identity| Model
-    Egress -->|matched endpoint: inject Entra bearer token| Model
+    Planner -->|2. Planner model call with orchestrator identity| Model
+    Reviewer -->|4. Review call with orchestrator identity| Model
+    Synth -->|5. Synthesis call with orchestrator identity| Model
+    Egress -->|3. Matched endpoint; inject Entra bearer token| Model
 
-    API -->|JSON result or SSE progress| Client
+    API -->|6. Return JSON result or SSE progress| Client
     API -.->|OpenTelemetry| Insights["Application Insights"]
     AppEnv -.->|container logs| Logs["Log Analytics"]
     Insights -.->|workspace linked| Logs
@@ -49,10 +50,19 @@ flowchart LR
     classDef observability fill:#f5f3ff,stroke:#7c3aed,color:#4c1d95
     class Client actor
     class Ingress,API,Engine,Planner,Manager,Reviewer,Synth app
-    class Sandboxes,Egress sandbox
+    class GroupControl,Sandboxes,Egress sandbox
     class ACR,Model azure
     class Insights,Logs observability
 ```
+
+## Numbered flow
+
+1. The client submits an objective through the external ingress; the API starts the workflow.
+2. The planner creates a task plan, using the orchestrator identity for its Azure OpenAI call.
+3. The engine fans tasks out to ephemeral sandboxes. Each worker returns a finding; optional worker model calls use the sandbox egress policy.
+4. The reviewer checks the combined findings. If follow-up tasks are needed, the workflow loops back to step 3 within the configured review-wave limit.
+5. The synthesizer combines the approved findings into the final report.
+6. The API returns the result as JSON or streams progress through SSE.
 
 ## Runtime flow
 
