@@ -12,35 +12,12 @@ This template provides an **orchestrated multi-agent fan-out architecture**:
 
 1. **Planner Agent:** Dynamically decomposes a complex objective or large document into 2–6 independent subtasks.
 2. **Parallel Ephemeral Sandboxes (ACA Sandboxes):** Each subtask runs concurrently in its own dedicated, hardware-isolated Linux microVM provisioned in sub-seconds.
-3. **Keyless L7 Network Security:** Sandboxes have a default-deny egress policy. Model endpoints are accessed via an egress proxy that transparently injects Azure Entra ID tokens—**no API keys or credentials ever enter the sandbox**.
+3. **Keyless L7 Network Security:** ACA sandbox egress applies default-deny host rules and transforms Authorization headers with Entra ID tokens for configured Azure model endpoints. The template does not deploy a separate proxy service.
 4. **Autonomous Worker Execution:** Workers execute Python scripts, bash commands, OCR tools, or table parsers in true isolation.
 5. **Reviewer & Reflection Loop:** A Reviewer agent audits collected findings against mathematical constraints and completeness criteria. If gaps or discrepancies exist, it triggers a bounded follow-up wave.
 6. **Synthesizer / Deliverable Generator:** Combines verified findings into an executive report, structured JSON dossier, or reconciled ledger.
 
-```
-                         [User / Business Request]
-                                    │
-                                    ▼
-                         [Planner / Decomposer]
-                                    │
-        ┌───────────────────────────┼───────────────────────────┐
-        ▼ (Fan-Out)                 ▼ (Fan-Out)                 ▼ (Fan-Out)
-  [Sandbox Agent 1]           [Sandbox Agent 2]           [Sandbox Agent N]
- ┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
- │ Hardware MicroVM│         │ Hardware MicroVM│         │ Hardware MicroVM│
- │ Default-Deny Net│         │ Default-Deny Net│         │ Default-Deny Net│
- │ Keyless Auth    │         │ Keyless Auth    │         │ Keyless Auth    │
- │ Code / Bash Tool│         │ Code / Bash Tool│         │ Code / Bash Tool│
- └────────┬────────┘         └────────┬────────┘         └────────┬────────┘
-          │                           │                           │
-          └───────────────────────────┼───────────────────────────┘
-                                      ▼ (Fan-In / Collector)
-                           [Reviewer / Auditor Agent]
-                                      │
-                         ┌────────────┴────────────┐
-                         ▼ (Gaps / Inconsistencies)▼ (Approved)
-                [Loop to Planner]           [Synthesizer / Output]
-```
+See the [high-level architecture](docs/architecture/high-level.md) for the runtime flow and the [low-level architecture](docs/architecture/low-level.md) for Azure resources, identities, and network flows.
 
 ---
 
@@ -54,6 +31,10 @@ enterprise-agent-swarm-template/
 │   ├── main.bicep                     # Full deployment: ACA, ACR, Sandboxes, OpenAI, UAMI, RBAC
 │   ├── main.bicepparam                # Parameter configuration (model, SKU, capacities)
 │   └── bicepconfig.json               # Bicep linter rules
+├── docs/                              # Architecture documentation
+│   └── architecture/
+│       ├── high-level.md              # Runtime flow and service boundaries
+│       └── low-level.md               # Azure resources, identities, and network flows
 ├── orchestrator/                      # Orchestrator FastAPI service & Agent Swarm core
 │   ├── Dockerfile
 │   ├── requirements.txt
