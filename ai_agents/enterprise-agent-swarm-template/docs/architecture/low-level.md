@@ -1,9 +1,9 @@
 # Low-Level Architecture
 
-This deployment view names the Azure resources, identity assignments, ports, and runtime connections defined by `infra/main.bicep` and the application code. Solid arrows show resource relationships, runtime calls, or data flow; dotted arrows show provisioning, identity, or telemetry relationships.
+This deployment view names the Azure resources, identity assignments, ports, and runtime connections defined by `infra/main.bicep` and the application code. The main dependency path reads top to bottom; peer services and identities sit side by side where practical. Solid arrows show resource relationships, runtime calls, or data flow; dotted arrows show provisioning, identity, or telemetry relationships.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Developer["Developer / azd"] -.->|provision Bicep and build/push orchestrator image| ACR
     Developer -.->|postprovision build and push worker image| ACR
     Client["User or client"] -->|1. HTTPS request| Ingress

@@ -1,9 +1,9 @@
 # High-Level Architecture
 
-This view shows the runtime request path and the main service boundaries. It reflects the current implementation in `orchestrator/` and `swarm-worker/`.
+The main request path reads top to bottom, with model, registry, and telemetry services branching alongside it. This view reflects the current implementation in `orchestrator/` and `swarm-worker/`.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Client["User or client"] -->|1. Submit objective over HTTPS| Ingress["Container Apps external ingress<br/>target port 8000"]
 
     subgraph AppEnv["Azure Container Apps managed environment"]
