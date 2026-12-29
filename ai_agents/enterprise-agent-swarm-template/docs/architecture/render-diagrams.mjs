@@ -105,107 +105,106 @@ function person(x, y) {
 }
 
 function buildHigh() {
-  const width = 1720, height = 1110;
+  const width = 2100, height = 1280;
   let s = header(width, height, 'High-level architecture', 'Runtime flow across the orchestrator, parallel sandboxes, and Azure services.');
-  s += frame(260, 112, 1120, 492, 'Azure Container Apps managed environment', 'container-apps-environment.svg', 'hi-env');
-  s += rounded(292, 190, 1056, 377, '#ffffff', '#d7e2ec', 18);
-  s += text(316, 214, 'Orchestrator Container App', 'frameTitle');
-  s += text(1320, 214, 'Custom application components', 'legend', 'end');
-  s += person(28, 258);
-  s += component(316, 250, 184, 102, 'REST / SSE API', ['FastAPI · port 8000']);
-  s += component(568, 250, 215, 102, 'Workflow engine', ['Coordinates agent stages']);
-  s += component(316, 412, 188, 104, 'Planner agent', ['Creates subtask plan']);
-  s += component(560, 412, 210, 104, 'Sandbox manager', ['Creates, dispatches, cleans up'], 'orange');
-  s += component(820, 412, 188, 104, 'Reviewer agent', ['Approves or requests follow-up'], 'purple');
-  s += component(1055, 412, 235, 104, 'Synthesizer agent', ['Compiles verified findings'], 'purple');
+  s += frame(250, 120, 1370, 500, 'Azure Container Apps managed environment', 'container-apps-environment.svg', 'hi-env');
+  s += person(28, 245);
+  s += component(280, 235, 170, 105, 'REST / SSE API', ['FastAPI · port 8000']);
+  s += component(520, 235, 210, 105, 'Workflow engine', ['Coordinates agent stages']);
+  s += component(520, 430, 210, 105, 'Planner agent', ['Creates subtask plan']);
+  s += component(800, 430, 210, 105, 'Sandbox manager', ['Dispatches parallel tasks', 'Cleans up each sandbox'], 'orange');
+  s += component(1080, 430, 210, 105, 'Reviewer agent', ['Approves findings', 'May request follow-up'], 'purple');
+  s += component(1360, 430, 220, 105, 'Synthesizer agent', ['Compiles verified findings'], 'purple');
 
-  s += frame(365, 672, 960, 254, 'Azure Container Apps Sandbox Group', 'aca-sandboxes.svg', 'hi-sbx', '#fffaf4');
-  s += component(404, 756, 382, 118, 'Ephemeral worker sandboxes', ['One isolated microVM per subtask', 'Worker HTTP API · port 8080'], 'orange');
-  s += component(844, 756, 440, 118, 'Sandbox EgressPolicy', ['Default deny · host rules · token transform'], 'orange');
-  s += azureService(30, 735, 270, 150, 'Azure Container Registry', ['Worker image → disk image'], 'container-registries.svg', 'hi-acr');
-  s += azureService(1435, 235, 246, 150, 'Azure OpenAI', ['Model deployment', 'Orchestrator + worker calls'], 'azure-openai.svg', 'hi-openai');
-  s += azureService(1435, 432, 246, 116, 'Foundry project', ['Provisioned · no current calls'], 'foundry-project.svg', 'hi-foundry');
-  s += azureService(1435, 675, 246, 102, 'Application Insights', ['Orchestrator telemetry'], 'application-insights.svg', 'hi-ai');
-  s += azureService(1435, 812, 246, 102, 'Log Analytics', ['ACA environment logs'], 'log-analytics-workspaces.svg', 'hi-la');
+  s += frame(700, 650, 660, 280, 'Azure Container Apps Sandbox Group', 'aca-sandboxes.svg', 'hi-sbx', '#fffaf4');
+  s += component(740, 755, 260, 110, 'Ephemeral worker sandboxes', ['One isolated microVM per subtask', 'Worker HTTP API · port 8080'], 'orange');
+  s += component(1050, 755, 270, 110, 'Sandbox EgressPolicy', ['Default deny · host rules', 'Entra bearer-token transform'], 'orange');
+  s += azureService(28, 740, 280, 130, 'Azure Container Registry', ['Worker image source'], 'container-registries.svg', 'hi-acr');
+  s += azureService(1740, 205, 320, 145, 'Azure OpenAI', ['Model deployment', 'Orchestrator + worker calls'], 'azure-openai.svg', 'hi-openai');
+  s += azureService(1740, 400, 320, 120, 'Foundry project', ['Provisioned · no current calls'], 'foundry-project.svg', 'hi-foundry');
+  s += azureService(1740, 650, 320, 145, 'Application Insights', ['Orchestrator telemetry', 'Workspace linked to Log Analytics'], 'application-insights.svg', 'hi-ai');
+  s += azureService(1740, 840, 320, 145, 'Log Analytics', ['ACA environment logs', '30-day retention'], 'log-analytics-workspaces.svg', 'hi-la');
 
-  s += flow('M228 294 H316', '1', 'HTTPS request', 272, 272, 272, 321);
-  s += flow('M500 294 H568', '1', 'Start workflow', 534, 273, 534, 322);
-  s += flow('M675 352 C675 380 570 389 412 412', '2', 'Plan objective', 564, 380, 510, 403);
-  s += flow('M706 352 C735 375 698 384 666 412', '3', 'Dispatch task wave', 737, 384, 756, 405);
-  s += flow('M739 352 C790 374 855 380 910 412', '4', 'Review findings', 823, 381, 870, 403);
-  s += flow('M780 300 C875 280 1000 280 1055 300', '5', 'Synthesize', 923, 273, 923, 258);
-  s += flow('M665 516 V756', '3a', 'Create + execute', 704, 628, 745, 647);
-  s += flow('M752 756 V516', '3d', 'Worker findings', 798, 625, 823, 646);
-  s += flow('M910 412 C910 370 780 365 748 352', '4', 'Approve / follow-up', 846, 367, 860, 390);
-  s += flow('M786 813 H844', '3b', 'Optional model call', 815, 789, 815, 844);
-  s += flow('M300 808 H365', '', 'Image source', 0, 0, 331, 790);
-  s += flow('M1380 320 H1435', '2·4·5', 'Model calls', 1408, 292, 1407, 343);
-  s += flow('M1284 813 C1380 930 1400 630 1480 385', '3', 'Egress token injection', 1374, 684, 1392, 710);
-  s += flow('M1380 525 C1410 575 1410 715 1435 720', '', 'App telemetry', 0, 0, 1400, 624, { dashed: true });
-  s += flow('M1380 548 C1420 620 1410 855 1435 860', '', 'Platform logs', 0, 0, 1405, 832, { dashed: true });
-  s += flow('M316 318 H228', '6', 'JSON result / SSE', 272, 344, 272, 367);
+  s += flow('M228 280 H280', '1', 'HTTPS request', 254, 252, 254, 307);
+  s += flow('M450 275 H520', '1', 'Start workflow', 485, 250, 485, 307);
+  s += flow('M625 340 V430', '2', 'Plan objective', 665, 372, 705, 390, { anchor: 'start' });
+  s += flow('M730 480 H800', '3', 'Task wave', 765, 454, 765, 420);
+  s += flow('M1000 480 H1080', '4', 'Review findings', 1040, 454, 1040, 420);
+  s += flow('M1290 480 H1360', '5', 'Approved findings', 1325, 454, 1325, 420);
+  s += flow('M1150 430 C1150 365 930 365 930 430', '4b', 'Bounded follow-up loop', 1040, 355, 1040, 330);
+  s += flow('M850 535 V755', '3a', 'Create sandbox', 810, 610, 880, 638, { anchor: 'start' });
+  s += flow('M960 755 V535', '3d', 'Worker findings', 995, 680, 1000, 730, { anchor: 'start' });
+  s += flow('M1000 810 H1050', '3b', 'Optional model call', 1025, 785, 1025, 890);
+  s += flow('M308 805 H660 V690 H700', '', 'Worker image source', 0, 0, 480, 784, { dashed: true });
+  s += flow('M730 285 H1740', '2·4·5', 'Agent model calls', 1260, 253, 1260, 313);
+  s += flow('M1620 560 H1680 V715 H1740', '', 'OpenTelemetry', 0, 0, 1680, 535, { dashed: true });
+  s += flow('M1620 580 H1640 V915 H1740', '', 'Container logs', 0, 0, 1625, 815, { dashed: true, anchor: 'end' });
+  s += flow('M280 330 H228', '6', 'JSON result / SSE', 254, 350, 254, 400);
 
-  s += text(48, 975, 'Numbered arrows show the runtime sequence; dotted arrows show telemetry. Azure product names sit beside their official icons.', 'legend');
-  s += footer(width, 1034, 'Solid arrows · runtime calls and data', 'Azure service icons · Microsoft Azure Architecture Center V25');
+  s += text(48, 1115, 'Numbered arrows follow the request from ingress through planning, sandbox execution, review, synthesis, and response.', 'legend');
+  s += footer(width, 1200, 'Dotted arrows · image source and telemetry', 'Azure service icons · Microsoft Azure Architecture Center V25');
   return s + '</svg>\n';
 }
 
 function buildLow() {
-  const width = 1800, height = 1260;
+  const width = 2100, height = 1380;
   let s = header(width, height, 'Low-level deployment architecture', 'Azure resources, managed identities, ports, and numbered request flow.');
-  s += rounded(286, 108, 1445, 1078, '#ffffff', '#8ba2b7', 24);
-  s += text(316, 141, 'Azure resource group', 'frameTitle');
-  s += person(30, 235);
-  s += component(30, 500, 210, 112, 'Developer / azd', ['Bicep provision', 'Build and push images'], 'purple');
+  s += rounded(260, 120, 1800, 1120, '#ffffff', '#8ba2b7', 24);
+  s += text(290, 153, 'Azure resource group', 'frameTitle');
+  s += person(28, 245);
+  s += component(28, 1035, 200, 124, 'Developer / azd', ['Bicep provision', 'Build and push images'], 'purple');
 
-  s += frame(320, 164, 635, 274, 'Azure Container Apps environment', 'container-apps-environment.svg', 'lo-env');
-  s += component(354, 260, 220, 108, 'External ingress', ['HTTPS · target port 8000']);
-  s += component(630, 260, 290, 108, 'Orchestrator Container App', ['FastAPI · min 1 / max 5 replicas']);
+  s += frame(300, 160, 1200, 335, 'Azure Container Apps environment', 'container-apps-environment.svg', 'lo-env');
+  s += component(330, 255, 195, 120, 'External ingress', ['HTTPS · target port 8000']);
+  s += component(610, 255, 350, 120, 'Orchestrator Container App', ['FastAPI · port 8000', 'Planner · workflow · reviewer · synthesis', 'Min 1 / max 5 replicas']);
 
-  s += rounded(1000, 164, 690, 274, '#f9f7ff', '#a99bd5', 20);
-  s += text(1027, 197, 'Azure AI resources', 'frameTitle');
-  s += azureService(1028, 235, 305, 150, 'Azure OpenAI', ['Model deployment', 'Public network access enabled'], 'azure-openai.svg', 'lo-openai');
-  s += azureService(1360, 235, 300, 150, 'Foundry project', ['Role and host rule configured'], 'foundry-project.svg', 'lo-foundry');
+  s += rounded(1700, 160, 360, 340, '#f9f7ff', '#a99bd5', 20);
+  s += text(1730, 193, 'Azure AI resources', 'frameTitle');
+  s += azureService(1730, 215, 310, 145, 'Azure OpenAI', ['Azure AI Services account', 'Model deployment · public endpoint'], 'azure-openai.svg', 'lo-openai');
+  s += azureService(1730, 385, 310, 100, 'Foundry project', ['Role and host rule configured'], 'foundry-project.svg', 'lo-foundry');
 
-  s += frame(320, 486, 1018, 345, 'Microsoft.App · ACA Sandbox Group and runtimes', 'aca-sandboxes.svg', 'lo-sbx', '#fffaf4');
-  s += component(350, 602, 174, 116, 'Sandbox group', ['Control plane', 'Group UAMI'], 'orange');
-  s += component(558, 602, 170, 116, 'Worker disk image', ['Cached from ACR'], 'orange');
-  s += component(762, 602, 176, 116, 'Ephemeral sandbox', ['Isolated Linux microVM'], 'orange');
-  s += component(972, 602, 170, 116, 'Worker API', ['FastAPI · port 8080', 'Anonymous port auth'], 'orange');
-  s += component(1173, 602, 140, 116, 'Egress policy', ['Default deny', 'Full inspection'], 'orange');
+  s += frame(300, 600, 1200, 350, 'Microsoft.App · ACA Sandbox Group and runtimes', 'aca-sandboxes.svg', 'lo-sbx', '#fffaf4');
+  s += component(335, 700, 180, 100, 'Sandbox group', ['Control plane', 'Group UAMI'], 'orange');
+  s += component(575, 700, 180, 100, 'Worker disk image', ['Cached from ACR'], 'orange');
+  s += component(815, 700, 180, 100, 'Ephemeral sandbox', ['Isolated Linux microVM'], 'orange');
+  s += component(1055, 700, 180, 100, 'Worker API', ['FastAPI · port 8080', 'Anonymous port auth'], 'orange');
+  s += component(1295, 700, 180, 100, 'Egress policy', ['Default deny · inspect', 'Bearer-token transform'], 'orange');
 
-  s += azureService(1430, 500, 248, 148, 'Container Registry', ['Admin user disabled'], 'container-registries.svg', 'lo-acr');
-  s += azureService(1430, 690, 248, 116, 'Application Insights', ['Workspace-linked'], 'application-insights.svg', 'lo-ai');
-  s += azureService(1430, 838, 248, 116, 'Log Analytics', ['30-day retention'], 'log-analytics-workspaces.svg', 'lo-la');
+  s += azureService(1650, 780, 330, 125, 'Application Insights', ['Orchestrator telemetry', 'Workspace linked'], 'application-insights.svg', 'lo-ai');
+  s += azureService(1650, 970, 330, 125, 'Log Analytics', ['ACA platform logs', '30-day retention'], 'log-analytics-workspaces.svg', 'lo-la');
 
-  s += rounded(320, 875, 490, 190, '#fffdf5', '#d7b75e', 16);
-  s += embeddedIcon('managed-identities.svg', 342, 892, 44, 'lo-orch-id');
-  s += text(398, 920, 'Orchestrator user-assigned identity', 'cardTitle');
-  s += lines(342, 957, ['AcrPull · Cognitive Services OpenAI User', 'Sandbox Group Data Owner'], 'cardBody', 22);
-  s += rounded(835, 875, 500, 190, '#fffdf5', '#d7b75e', 16);
-  s += embeddedIcon('managed-identities.svg', 858, 892, 44, 'lo-group-id');
-  s += text(914, 920, 'Sandbox group user-assigned identity', 'cardTitle');
-  s += lines(858, 957, ['AcrPull · Cognitive Services OpenAI User', 'Foundry User · egress token source'], 'cardBody', 22);
-  s += text(356, 1034, 'Attached to Container App', 'legend');
-  s += text(871, 1034, 'Attached to sandbox group', 'legend');
+  s += rounded(540, 1010, 230, 140, '#ffffff', '#b7c7d8', 16);
+  s += embeddedIcon('container-registries.svg', 558, 1025, 44, 'lo-acr');
+  s += text(610, 1048, 'Container Registry', 'cardTitle');
+  s += lines(558, 1082, ['Admin user disabled', 'App + worker images'], 'cardBody', 20);
 
-  s += flow('M230 296 H354', '1', 'HTTPS', 292, 273, 292, 320);
-  s += flow('M574 314 H630', '1', 'Route', 602, 293, 602, 339);
-  s += flow('M630 345 H574', '6', 'JSON / SSE', 602, 369, 602, 395);
-  s += flow('M920 295 C960 278 985 275 1028 290', '2·4·5', 'Entra-authenticated model calls', 973, 250, 973, 233);
-  s += flow('M780 368 C780 440 435 430 435 602', '3', 'Create / delete sandboxes', 595, 476, 595, 499);
-  s += flow('M524 660 H558', '3', 'Pull image', 541, 637, 541, 686);
-  s += flow('M728 660 H762', '3', 'Start sandbox', 745, 637, 745, 686);
-  s += flow('M938 660 H972', '3', 'Run worker', 955, 637, 955, 686);
-  s += flow('M1142 660 H1173', '3', 'Optional LLM', 1157, 637, 1157, 686);
-  s += flow('M1430 572 C1280 560 850 560 645 602', '', 'Group identity pulls worker image', 0, 0, 1038, 543, { dashed: true });
-  s += flow('M1338 320 C1380 370 1348 500 1285 602', '3', 'Bearer token transform', 1370, 455, 1370, 480);
-  s += flow('M1335 974 H1430', '', 'OpenTelemetry', 0, 0, 1382, 951, { dashed: true });
-  s += flow('M955 438 C1160 460 1400 500 1510 838', '', 'ACA logs', 0, 0, 1310, 460, { dashed: true });
-  s += flow('M240 556 C330 540 1270 460 1430 560', '', 'azd: provision + image builds', 0, 0, 920, 518, { dashed: true });
+  s += rounded(820, 1010, 380, 150, '#fffdf5', '#d7b75e', 16);
+  s += embeddedIcon('managed-identities.svg', 842, 1028, 44, 'lo-orch-id');
+  s += text(898, 1056, 'Orchestrator user-assigned identity', 'cardTitle');
+  s += lines(842, 1092, ['AcrPull · Cognitive Services OpenAI User', 'Sandbox Group Data Owner'], 'cardBody', 20);
+  s += text(842, 1140, 'Attached to Container App', 'legend');
+  s += rounded(1250, 1010, 380, 150, '#fffdf5', '#d7b75e', 16);
+  s += embeddedIcon('managed-identities.svg', 1272, 1028, 44, 'lo-group-id');
+  s += text(1328, 1056, 'Sandbox group user-assigned identity', 'cardTitle');
+  s += lines(1272, 1092, ['AcrPull · Cognitive Services OpenAI User', 'Foundry User · egress token source'], 'cardBody', 20);
+  s += text(1272, 1140, 'Attached to sandbox group', 'legend');
 
-  s += text(322, 1118, 'External Container App ingress · public Azure AI endpoint · no VNet or private endpoints are defined in this template.', 'legend');
-  s += footer(width, 1164, 'Solid arrows · runtime flow', 'Dotted arrows · provisioning, identity, and telemetry');
+  s += flow('M228 280 H330', '1', 'HTTPS request', 279, 252, 279, 307);
+  s += flow('M525 315 H610', '1', 'Route to API', 567, 285, 567, 342);
+  s += flow('M330 340 H228', '6', 'JSON result / SSE', 279, 375, 279, 415);
+  s += flow('M960 315 H1730', '2·4·5', 'Entra-authenticated model calls', 1345, 285, 1345, 344);
+  s += flow('M785 375 V520 H280 V745 H335', '3', 'Create / delete sandboxes', 550, 548, 590, 552, { anchor: 'start' });
+  s += flow('M515 750 H575', '3', 'Use cached image', 545, 720, 545, 832);
+  s += flow('M755 750 H815', '3', 'Start isolated worker', 785, 720, 785, 832);
+  s += flow('M995 750 H1055', '3', 'Run task', 1025, 720, 1025, 832);
+  s += flow('M1235 750 H1295', '3', 'Optional model call', 1265, 720, 1265, 832);
+  s += flow('M665 1010 V800', '', 'Pull worker disk image', 0, 0, 690, 925, { dashed: true, anchor: 'start' });
+  s += flow('M228 1097 H540', '', 'azd · provision and push images', 0, 0, 384, 1070, { dashed: true });
+  s += flow('M1500 430 H1550 V840 H1650', '', 'OpenTelemetry', 0, 0, 1525, 410, { dashed: true });
+  s += flow('M1500 480 H1520 V945 H2025 V1030 H1980', '', 'ACA container logs', 0, 0, 1840, 923, { dashed: true });
+
+  s += text(290, 1280, 'External Container App ingress · public Azure AI endpoint · no VNet or private endpoints are defined in this template.', 'legend');
+  s += footer(width, 1340, 'Numbered arrows · runtime flow', 'Dotted arrows · image source, provisioning, and telemetry');
   return s + '</svg>\n';
 }
 
