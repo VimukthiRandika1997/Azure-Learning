@@ -196,6 +196,7 @@ function buildLow() {
   s += flow('M330 340 H228', '6', 'JSON result / SSE', 279, 375, 279, 415);
   s += flow('M960 315 H1730', '2·4·5', 'Entra-authenticated model calls', 1345, 285, 1345, 344);
   s += flow('M785 375 V520 H280 V745 H335', '3', 'Create / delete sandboxes', 550, 548, 590, 552, { anchor: 'start' });
+  s += flow('M1145 700 V560 H1000 V350 H960', '3d', 'Worker findings', 1040, 530, 1080, 535, { anchor: 'start' });
   s += flow('M515 750 H575', '3', 'Use cached image', 545, 720, 545, 832);
   s += flow('M755 750 H815', '3', 'Start isolated worker', 785, 720, 785, 832);
   s += flow('M995 750 H1055', '3', 'Run task', 1025, 720, 1025, 832);

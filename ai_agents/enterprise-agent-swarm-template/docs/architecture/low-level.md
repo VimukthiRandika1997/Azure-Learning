@@ -55,7 +55,8 @@ flowchart TB
     GroupIdentity -.->|Foundry User| Foundry
 
     Orchestrator -->|3. Sandbox SDK: ensure image, create and delete| Group
-    Orchestrator <-->|3. Health check and POST /execute<br/>3. WorkerFinding response| Worker
+    Orchestrator -->|3c. Health check and POST /execute| Worker
+    Worker -->|3d. Return WorkerFinding| Orchestrator
     Orchestrator -->|2, 4, 5. Planner, reviewer, and synthesis calls| Deployment
     Egress -->|3. Worker model call; set Authorization bearer token| Deployment
     Egress -.->|telemetry host allow-list| AppInsights
@@ -82,7 +83,7 @@ flowchart TB
 
 1. The client sends a request through external ingress to the orchestrator API.
 2. The planner decomposes the objective and calls Azure OpenAI with the orchestrator identity.
-3. The manager ensures the worker disk image is ready, creates one sandbox per subtask, posts each task to `/execute`, collects `WorkerFinding` responses, and deletes the sandboxes. Worker model calls pass through ACA egress policy.
+3. The manager ensures the worker disk image is ready, creates one sandbox per subtask, posts each task to `/execute` (3c), collects the `WorkerFinding` response (3d), and deletes the sandboxes. Worker model calls pass through ACA egress policy.
 4. The reviewer evaluates the combined findings. If it requests more work, the engine starts another step 3 wave within the configured limit.
 5. The synthesizer calls Azure OpenAI and assembles the approved findings into the final report.
 6. The API returns the result as JSON or streams progress through SSE.
