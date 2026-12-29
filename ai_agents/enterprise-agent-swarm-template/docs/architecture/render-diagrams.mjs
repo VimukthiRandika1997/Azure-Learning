@@ -120,8 +120,10 @@ function buildHigh() {
   s += component(740, 755, 260, 110, 'Ephemeral worker sandboxes', ['One isolated microVM per subtask', 'Worker HTTP API · port 8080'], 'orange');
   s += component(1050, 755, 270, 110, 'Sandbox EgressPolicy', ['Default deny · host rules', 'Entra bearer-token transform'], 'orange');
   s += azureService(28, 740, 280, 130, 'Azure Container Registry', ['Worker image source'], 'container-registries.svg', 'hi-acr');
-  s += azureService(1740, 205, 320, 145, 'Azure OpenAI', ['Model deployment', 'Orchestrator + worker calls'], 'azure-openai.svg', 'hi-openai');
-  s += azureService(1740, 400, 320, 120, 'Foundry project', ['Provisioned · no current calls'], 'foundry-project.svg', 'hi-foundry');
+  s += rounded(1670, 160, 390, 385, '#f9f7ff', '#a99bd5', 20);
+  s += text(1700, 193, 'Azure AI Services account / Foundry', 'frameTitle');
+  s += azureService(1740, 225, 320, 145, 'Azure OpenAI deployment', ['Account-level model deployment', 'Called via Azure OpenAI endpoint'], 'azure-openai.svg', 'hi-openai');
+  s += azureService(1740, 405, 320, 120, 'Foundry project', ['Project endpoint provisioned', 'Project API not called by workflow'], 'foundry-project.svg', 'hi-foundry');
   s += azureService(1740, 650, 320, 145, 'Application Insights', ['Orchestrator telemetry', 'Workspace linked to Log Analytics'], 'application-insights.svg', 'hi-ai');
   s += azureService(1740, 840, 320, 145, 'Log Analytics', ['ACA environment logs', '30-day retention'], 'log-analytics-workspaces.svg', 'hi-la');
 
@@ -159,9 +161,9 @@ function buildLow() {
   s += component(610, 255, 350, 120, 'Orchestrator Container App', ['FastAPI · port 8000', 'Planner · workflow · reviewer · synthesis', 'Min 1 / max 5 replicas']);
 
   s += rounded(1700, 160, 360, 340, '#f9f7ff', '#a99bd5', 20);
-  s += text(1730, 193, 'Azure AI resources', 'frameTitle');
-  s += azureService(1730, 215, 310, 145, 'Azure OpenAI', ['Azure AI Services account', 'Model deployment · public endpoint'], 'azure-openai.svg', 'lo-openai');
-  s += azureService(1730, 385, 310, 100, 'Foundry project', ['Role and host rule configured'], 'foundry-project.svg', 'lo-foundry');
+  s += text(1730, 193, 'Azure AI Services account + Foundry', 'frameTitle');
+  s += azureService(1730, 215, 310, 145, 'Azure OpenAI deployment', ['Account-level model deployment', 'Used by agents via OpenAI endpoint'], 'azure-openai.svg', 'lo-openai');
+  s += azureService(1730, 385, 310, 100, 'Foundry project', ['Project endpoint is configured', 'Project API not called by workflow'], 'foundry-project.svg', 'lo-foundry');
 
   s += frame(300, 600, 1200, 350, 'Microsoft.App · ACA Sandbox Group and runtimes', 'aca-sandboxes.svg', 'lo-sbx', '#fffaf4');
   s += component(335, 700, 180, 100, 'Sandbox group', ['Control plane', 'Group UAMI'], 'orange');

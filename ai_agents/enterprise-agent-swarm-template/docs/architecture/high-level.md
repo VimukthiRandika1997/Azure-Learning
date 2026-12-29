@@ -39,11 +39,15 @@ flowchart TB
     Sandboxes -->|3d. Return WorkerFinding| Manager
     ACR["Azure Container Registry<br/>worker image"] -->|disk image source| GroupControl
 
-    Model["Azure AI Services<br/>Azure OpenAI deployment"]
-    Planner -->|2. Planner model call with orchestrator identity| Model
-    Reviewer -->|4. Review call with orchestrator identity| Model
-    Synth -->|5. Synthesis call with orchestrator identity| Model
-    Egress -->|3. Matched endpoint; inject Entra bearer token| Model
+    AIAccount["Azure AI Services account<br/>Foundry-enabled resource"]
+    Deployment["Azure OpenAI model deployment<br/>account-scoped; used by agents"]
+    Foundry["Azure AI Foundry project<br/>project endpoint provisioned; API not called"]
+    AIAccount --> Deployment
+    AIAccount --> Foundry
+    Planner -->|2. Planner model call with orchestrator identity| Deployment
+    Reviewer -->|4. Review call with orchestrator identity| Deployment
+    Synth -->|5. Synthesis call with orchestrator identity| Deployment
+    Egress -->|3. Matched endpoint; inject Entra bearer token| Deployment
 
     API -->|6. Return JSON result or SSE progress| Client
     API -.->|OpenTelemetry| Insights["Application Insights"]
@@ -58,7 +62,7 @@ flowchart TB
     class Client actor
     class Ingress,API,Engine,Planner,Manager,Reviewer,Synth app
     class GroupControl,Sandboxes,Egress sandbox
-    class ACR,Model azure
+    class ACR,AIAccount,Deployment,Foundry azure
     class Insights,Logs observability
 ```
 
@@ -85,6 +89,6 @@ flowchart TB
 - The orchestrator uses its user-assigned managed identity for Azure OpenAI calls.
 - Worker model calls pass through the ACA sandbox egress policy. Unmatched outbound hosts are denied; configured model hosts receive an Authorization bearer token derived from the sandbox group's managed identity.
 - The template configures this behavior in ACA. It does not deploy a separate egress proxy service.
-- The Foundry project is provisioned and its endpoint is included in sandbox configuration, but the current workflow code does not call that endpoint.
+- The Azure OpenAI model deployment is account-scoped under the same Azure AI Services resource that contains the Foundry project. Planner, reviewer, synthesizer, and worker calls use the account's Azure OpenAI endpoint. The separate Foundry project endpoint is provisioned and included in sandbox configuration, but the current workflow code does not call the project API.
 
 Azure service icons are from Microsoft's [Azure Architecture Icons](https://learn.microsoft.com/en-us/azure/architecture/icons/) set. The SVG is generated from the local icon assets with `node docs/architecture/render-diagrams.mjs`.

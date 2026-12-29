@@ -29,9 +29,9 @@ flowchart TB
             Worker -->|3. Optional model request| Egress["Sandbox EgressPolicy<br/>Full inspection<br/>default action: Deny"]
         end
 
-        subgraph AIResources["Azure AI resources"]
-            AIAccount["Azure AI Services account"] --> Deployment["Azure OpenAI model deployment"]
-            AIAccount --> Foundry["Azure AI Foundry project"]
+        subgraph AIResources["Shared Azure AI Services / Foundry resource"]
+            AIAccount["Azure AI Services account"] --> Deployment["Azure OpenAI model deployment<br/>account scope; used by agents"]
+            AIAccount --> Foundry["Azure AI Foundry project<br/>project API not called by current code"]
         end
 
         AppInsights["Application Insights"] --> LogAnalytics["Log Analytics workspace"]
@@ -95,7 +95,7 @@ The numbers mark runtime flow. Deployment, RBAC, and telemetry arrows are cross-
 - The Container App has external ingress enabled and targets port 8000. The worker sandbox exposes port 8080 with anonymous port authentication in the current SDK call; the manager invokes it through the sandbox URL returned by ACA.
 - The orchestrator identity has `AcrPull`, `Cognitive Services OpenAI User`, and `Sandbox Group Data Owner` assignments. The sandbox group identity has `AcrPull`, `Cognitive Services OpenAI User`, and `Foundry User` assignments.
 - The sandbox egress policy denies unmatched hosts, applies full traffic inspection, transforms Authorization headers for the configured Azure OpenAI and Foundry hosts, and allows the configured telemetry hosts. No standalone proxy resource is deployed.
-- The Foundry role and egress rule are provisioned, but no current worker or orchestrator workflow invokes Foundry. Worker trace context is passed into the sandbox; the current worker code does not initialize an OpenTelemetry exporter.
+- The OpenAI model deployment is an account-scoped child of the same Azure AI Services resource that contains the Foundry project; orchestrator and worker code call it through `AZURE_OPENAI_ENDPOINT`. `FOUNDRY_PROJECT_ENDPOINT`, the Foundry User assignment, and the Foundry egress rule are provisioned, but current workflow code does not call the Foundry project API. Worker trace context is passed into the sandbox; the current worker code does not initialize an OpenTelemetry exporter.
 - The Azure AI Services account is configured with public network access enabled. This template does not define a VNet, private endpoints, or private Container Apps ingress.
 - The ACA managed environment sends platform container logs to Log Analytics. The orchestrator configures Azure Monitor OpenTelemetry with Application Insights, which is linked to the same workspace.
 

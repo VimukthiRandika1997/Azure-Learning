@@ -162,6 +162,7 @@ resource modelDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
   }
 }
 
+// The account-scoped model deployment and Foundry project are sibling resources under this AIServices account.
 resource aiProject 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
   parent: openAi
   name: aiProjectName
