@@ -6,6 +6,7 @@ This guide explains how the Enterprise Agent Swarm template processes a request,
 
 - [High-level architecture](architecture/high-level.md) — request flow and service boundaries.
 - [Low-level architecture](architecture/low-level.md) — Azure resources, ports, identities, and network paths.
+- [Sandboxing guide](sandboxing/README.md) — sandbox lifecycle, managed identities, and egress credential injection.
 
 ## How the agentic system works
 
