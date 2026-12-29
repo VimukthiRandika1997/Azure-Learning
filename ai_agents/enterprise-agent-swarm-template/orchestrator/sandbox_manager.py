@@ -260,6 +260,8 @@ class SandboxManager:
                         "AZURE_OPENAI_ENDPOINT": settings.azure_openai_endpoint,
                         "AZURE_OPENAI_DEPLOYMENT": settings.azure_openai_deployment,
                         "FOUNDRY_PROJECT_ENDPOINT": settings.foundry_project_endpoint,
+                        "FOUNDRY_MODEL_DEPLOYMENT": settings.foundry_model_deployment,
+                        "LLM_PRIMARY_PROVIDER": settings.llm_primary_provider,
                     }
                     if settings.appinsights_conn:
                         env["APPLICATIONINSIGHTS_CONNECTION_STRING"] = settings.appinsights_conn

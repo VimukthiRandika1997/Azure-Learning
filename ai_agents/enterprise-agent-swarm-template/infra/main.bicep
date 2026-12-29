@@ -3,13 +3,13 @@
 // ============================================================================
 // Infrastructure-as-Code template deploying:
 //  - Azure OpenAI / AIServices account with configurable model deployment
-//  - Azure AI Foundry project (for hosted tools & grounding)
+//  - Azure AI Foundry project (primary model inference endpoint; model deployment configured separately)
 //  - Azure Container Registry (ACR) for container & sandbox disk images
 //  - Azure Container Apps Managed Environment & Log Analytics / Application Insights
 //  - Microsoft.App/sandboxGroups resource with User-Assigned Managed Identity
 //  - Orchestrator Container App with autoscaling, ingress, and keyless access
 //  - Role Assignments:
-//      * Orchestrator UAMI -> AcrPull, OpenAI User, SandboxGroup Data Owner
+//      * Orchestrator UAMI -> AcrPull, OpenAI User, Foundry User, SandboxGroup Data Owner
 //      * SandboxGroup UAMI -> AcrPull, OpenAI User, Foundry User
 //      * Developer Principal (optional local dev access)
 // ============================================================================
@@ -36,6 +36,9 @@ param openAiModelVersion string = '2024-11-20'
 @description('Deployment capacity (Tokens Per Minute in thousands). Fit to available quota.')
 @minValue(1)
 param openAiModelCapacity int = 150
+
+@description('Name of an existing model deployment in the Foundry project. Defaults to the Azure OpenAI deployment name for model routing.')
+param foundryModelDeploymentName string = ''
 
 @description('Container image for the orchestrator. Updated by azd on deploy.')
 param orchestratorImage string = ''
@@ -225,6 +228,7 @@ resource orchestratorApp 'Microsoft.App/containerApps@2024-03-01' = {
     sandboxGroupAcrPull
     orchestratorSandboxDataOwner
     orchestratorOpenAiRole
+    orchestratorFoundryUserRole
   ]
   tags: union(
     { 'azd-service-name': azdServiceName },
@@ -266,6 +270,8 @@ resource orchestratorApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AZURE_OPENAI_ENDPOINT',          value: openAi.properties.endpoint }
             { name: 'AZURE_OPENAI_DEPLOYMENT',        value: modelDeployment.name }
             { name: 'FOUNDRY_PROJECT_ENDPOINT',       value: foundryProjectEndpoint }
+            { name: 'FOUNDRY_MODEL_DEPLOYMENT',       value: !empty(foundryModelDeploymentName) ? foundryModelDeploymentName : modelDeployment.name }
+            { name: 'LLM_PRIMARY_PROVIDER',           value: 'foundry' }
             { name: 'SUBSCRIPTION_ID',                value: subscription().subscriptionId }
             { name: 'RESOURCE_GROUP',                 value: resourceGroup().name }
             { name: 'SANDBOX_GROUP',                  value: sandboxGroupName }
@@ -336,13 +342,27 @@ resource sandboxGroupOpenAiRole 'Microsoft.Authorization/roleAssignments@2022-04
 
 // Sandbox Group UAMI -> Foundry User
 resource sandboxGroupFoundryUserRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(openAi.id, sandboxGroupUami.id, foundryUserRoleId)
-  scope: openAi
+  name: guid(aiProject.id, sandboxGroupUami.id, foundryUserRoleId)
+  scope: aiProject
   dependsOn: [
     aiProject
   ]
   properties: {
     principalId: sandboxGroupUami.properties.principalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', foundryUserRoleId)
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// Orchestrator UAMI -> Foundry User (primary model inference from the project endpoint)
+resource orchestratorFoundryUserRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(aiProject.id, orchestratorUami.id, foundryUserRoleId)
+  scope: aiProject
+  dependsOn: [
+    aiProject
+  ]
+  properties: {
+    principalId: orchestratorUami.properties.principalId
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', foundryUserRoleId)
     principalType: 'ServicePrincipal'
   }
@@ -379,8 +399,8 @@ resource localDevOpenAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01'
 }
 
 resource localDevFoundryUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(principalId)) {
-  name: guid(openAi.id, principalId, foundryUserRoleId)
-  scope: openAi
+  name: guid(aiProject.id, principalId, foundryUserRoleId)
+  scope: aiProject
   properties: {
     principalId: principalId
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', foundryUserRoleId)
@@ -404,6 +424,7 @@ output AZURE_CONTAINER_REGISTRY_ENDPOINT string = acr.properties.loginServer
 output openAiEndpoint                   string = openAi.properties.endpoint
 output openAiDeployment                 string = modelDeployment.name
 output foundryProjectEndpoint           string = foundryProjectEndpoint
+output foundryModelDeployment           string = !empty(foundryModelDeploymentName) ? foundryModelDeploymentName : modelDeployment.name
 output acaEnvironmentName               string = acaEnvironment.name
 output orchestratorAppName              string = orchestratorApp.name
 output orchestratorFqdn                 string = orchestratorApp.properties.configuration.ingress.fqdn

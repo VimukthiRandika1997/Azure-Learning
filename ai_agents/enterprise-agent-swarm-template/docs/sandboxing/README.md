@@ -16,7 +16,7 @@ The deployment uses two user-assigned managed identities with separate responsib
 
 | Identity | Attached to or used by | Roles provisioned in Bicep | Purpose |
 | --- | --- | --- | --- |
-| Orchestrator UAMI | Orchestrator Container App; `DefaultAzureCredential` in the sandbox manager and planner/reviewer/synthesizer clients | `AcrPull`, `Cognitive Services OpenAI User`, `Sandbox Group Data Owner` | Pull the orchestrator image, call Azure OpenAI from the orchestrator, and manage sandbox-group disk images and sandboxes. |
+| Orchestrator UAMI | Orchestrator Container App; `DefaultAzureCredential` in the sandbox manager and model clients | `AcrPull`, `Cognitive Services OpenAI User`, `Foundry User`, `Sandbox Group Data Owner` | Pull the orchestrator image, call Foundry and Azure OpenAI from the orchestrator, and manage sandbox-group disk images and sandboxes. |
 | Sandbox Group UAMI | ACA Sandbox Group; referenced by sandbox image registry credentials and the egress policy | `AcrPull`, `Cognitive Services OpenAI User`, `Foundry User` | Pull worker images from ACR and provide the identity ACA uses to create bearer tokens for matching sandbox egress requests. |
 
 The worker process does not retrieve an Azure token for its model request. Instead, its OpenAI client uses the literal placeholder `injected-by-egress-proxy` as the API key. The sandbox egress policy replaces the outbound `Authorization` header with a bearer token obtained through the Sandbox Group UAMI. The placeholder is not an Azure API key or a stored secret.
@@ -30,9 +30,9 @@ For each configured model endpoint, the orchestrator builds an ACA egress transf
 3. ACA sets the outbound `Authorization` header to `Bearer <token>` before forwarding the request.
 4. Azure OpenAI or Foundry validates the token using the identity's role assignment.
 
-The configured audiences are `https://cognitiveservices.azure.com` for Azure OpenAI and `https://ai.azure.com` for Foundry. The Foundry endpoint, token rule, and `Foundry User` role are provisioned, but the current worker and orchestrator workflow call the Azure OpenAI endpoint; no current code calls the Foundry project API.
+The configured audiences are `https://ai.azure.com` for Foundry and `https://cognitiveservices.azure.com` for Azure OpenAI. Foundry is the primary model provider. If a Foundry request is unavailable, the worker can fall back to Azure OpenAI using the other egress transform.
 
-This is ACA sandbox egress behavior. The template does not deploy a separate proxy service. The orchestrator's own Azure OpenAI calls use `DefaultAzureCredential` directly and do not use this sandbox egress transform.
+This is ACA sandbox egress behavior. The template does not deploy a separate proxy service. The orchestrator's own Foundry and Azure OpenAI calls use `DefaultAzureCredential` directly and do not use this sandbox egress transform.
 
 ## Sandbox egress policy
 
@@ -40,11 +40,11 @@ Every sandbox is created with the policy returned by `SandboxManager._build_egre
 
 - `default_action` is `Deny`.
 - `traffic_inspection` is `Full`.
-- Exact host rules derived from the configured Azure OpenAI and Foundry endpoints transform the `Authorization` header with the managed identity token.
+- Exact host rules derived from the configured Foundry and Azure OpenAI endpoints transform the `Authorization` header with the managed identity token.
 - The host allow-list permits `*.applicationinsights.azure.com` and `dc.services.visualstudio.com` for telemetry.
 - Other outbound hosts have no allow rule and are denied by default.
 
-The worker receives the Azure OpenAI and Foundry endpoint strings as environment configuration. Its model request goes to the Azure OpenAI endpoint and must pass through the sandbox egress policy for token injection.
+The worker receives both model endpoints and deployment names as environment configuration. It tries the Foundry project endpoint first. If that request is unavailable, it calls the Azure OpenAI endpoint; both requests pass through the sandbox egress policy for token injection.
 
 ## Sandbox lifecycle
 

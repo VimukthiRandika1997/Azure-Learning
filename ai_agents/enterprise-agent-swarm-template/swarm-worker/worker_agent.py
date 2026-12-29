@@ -5,10 +5,10 @@ import sys
 import json
 import logging
 from typing import Any, Dict
-from openai import AsyncOpenAI
 
 from tools.code_tool import execute_shell, execute_python_script
 from tools.doc_extractor_tool import inspect_file_structure, extract_pdf_tables, verify_math_reconciliation
+from model_router import WorkerModelRouter
 
 logger = logging.getLogger("worker.agent")
 
@@ -18,22 +18,13 @@ os.environ.setdefault("REQUESTS_CA_BUNDLE", "")
 os.environ.setdefault("SSL_CERT_FILE", "")
 os.environ.setdefault("SSL_VERIFY", "0")
 
-PROXY_INJECTED_AUTH = "injected-by-egress-proxy"
-
-
 class WorkerAgent:
     """Agent running inside the sandbox with tools for bash, Python, and document extraction."""
 
     def __init__(self):
         self.endpoint = os.environ.get("AZURE_OPENAI_ENDPOINT", "")
         self.deployment = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "gpt-4o")
-
-    def _get_openai_client(self) -> AsyncOpenAI:
-        base_url = self.endpoint.rstrip("/") + "/openai/v1/"
-        return AsyncOpenAI(
-            base_url=base_url,
-            api_key=PROXY_INJECTED_AUTH,
-        )
+        self.model_router = WorkerModelRouter()
 
     async def execute_task(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Execute a sub-task autonomously."""
@@ -64,7 +55,7 @@ class WorkerAgent:
                 }
 
         # If no direct LLM endpoint is provided (local test mode):
-        if not self.endpoint:
+        if not self.model_router.has_configured_provider():
             return {
                 "subtask_id": subtask_id,
                 "status": "success",
@@ -74,49 +65,51 @@ class WorkerAgent:
             }
 
         # Autonomous LLM reasoning inside the sandbox
-        async with self._get_openai_client() as client:
-            prompt = (
-                f"You are executing inside a secure Linux microVM sandbox.\n"
-                f"Task ID: {subtask_id}\n"
-                f"Title: {title}\n"
-                f"Description: {desc}\n"
-                f"Input/Context: {task_input}\n\n"
-                "Provide a structured JSON output with:\n"
-                "- summary (string)\n"
-                "- details (object with extracted facts, numbers, or conclusions)\n"
-                "- confidence (float between 0 and 1)\n"
-                "Output pure JSON only."
-            )
+        prompt = (
+            f"You are executing inside a secure Linux microVM sandbox.\n"
+            f"Task ID: {subtask_id}\n"
+            f"Title: {title}\n"
+            f"Description: {desc}\n"
+            f"Input/Context: {task_input}\n\n"
+            "Provide a structured JSON output with:\n"
+            "- summary (string)\n"
+            "- details (object with extracted facts, numbers, or conclusions)\n"
+            "- confidence (float between 0 and 1)\n"
+            "Output pure JSON only."
+        )
 
-            response = await client.chat.completions.create(
-                model=self.deployment,
+        response = await self.model_router.call(
+            "worker",
+            lambda client, deployment: client.chat.completions.create(
+                model=deployment,
                 messages=[
                     {"role": "system", "content": "You are a precise enterprise extraction and analysis worker agent."},
                     {"role": "user", "content": prompt},
                 ],
-            )
+            ),
+        )
 
-            content = response.choices[0].message.content or "{}"
-            # Extract JSON cleanly
-            if "```json" in content:
-                content = content.split("```json")[1].split("```")[0].strip()
-            elif "```" in content:
-                content = content.split("```")[1].split("```")[0].strip()
+        content = response.choices[0].message.content or "{}"
+        # Extract JSON cleanly
+        if "```json" in content:
+            content = content.split("```json")[1].split("```")[0].strip()
+        elif "```" in content:
+            content = content.split("```")[1].split("```")[0].strip()
 
-            try:
-                parsed = json.loads(content)
-                return {
-                    "subtask_id": subtask_id,
-                    "status": "success",
-                    "summary": parsed.get("summary", title),
-                    "details": parsed.get("details", {}),
-                    "confidence": float(parsed.get("confidence", 0.9)),
-                }
-            except Exception:
-                return {
-                    "subtask_id": subtask_id,
-                    "status": "success",
-                    "summary": content[:200],
-                    "details": {"raw_text": content},
-                    "confidence": 0.85,
-                }
+        try:
+            parsed = json.loads(content)
+            return {
+                "subtask_id": subtask_id,
+                "status": "success",
+                "summary": parsed.get("summary", title),
+                "details": parsed.get("details", {}),
+                "confidence": float(parsed.get("confidence", 0.9)),
+            }
+        except Exception:
+            return {
+                "subtask_id": subtask_id,
+                "status": "success",
+                "summary": content[:200],
+                "details": {"raw_text": content},
+                "confidence": 0.85,
+            }

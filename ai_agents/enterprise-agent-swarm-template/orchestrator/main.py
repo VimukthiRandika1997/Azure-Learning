@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from config import settings
 from observability import setup_telemetry
+from model_router import model_router
 from sandbox_manager import SandboxManager
 from schemas.task_schemas import SwarmResult
 from workflow.engine import SwarmWorkflowEngine
@@ -39,6 +40,7 @@ async def lifespan(app: FastAPI):
     yield
     logger.info("Shutting down Orchestrator Service...")
     await sandbox_manager.aclose()
+    await model_router.aclose()
 
 
 app = FastAPI(
@@ -77,11 +79,24 @@ async def root():
 
 @app.get("/api/health")
 async def health_check() -> Dict[str, Any]:
+    model_provider = next(
+        (
+            provider
+            for provider in model_router.provider_order
+            if model_router.is_configured(provider)
+        ),
+        None,
+    )
+    model_deployments = {
+        "foundry": settings.foundry_model_deployment,
+        "azure_openai": settings.azure_openai_deployment,
+    }
     return {
         "status": "healthy",
         "sandbox_group": settings.sandbox_group,
         "region": settings.default_region,
-        "model_deployment": settings.azure_openai_deployment,
+        "model_provider": model_provider or "mock",
+        "model_deployment": model_deployments.get(model_provider),
         "max_workers": settings.max_parallel_workers,
     }
 

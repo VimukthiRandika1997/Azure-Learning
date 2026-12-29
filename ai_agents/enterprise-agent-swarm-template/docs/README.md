@@ -15,9 +15,9 @@ The system uses an orchestrator to plan and coordinate work. It sends independen
 | Step | Stage | What happens |
 | --- | --- | --- |
 | 1 | Receive a request | A client submits an objective to the FastAPI service. It can request a complete JSON response or receive progress events over Server-Sent Events (SSE). |
-| 2 | Plan | The planner turns the objective into structured subtasks. In Azure, it calls the configured Azure OpenAI model deployment using the orchestrator's managed identity. |
+| 2 | Plan | The planner turns the objective into structured subtasks. It calls the Foundry project model first with the orchestrator's managed identity and falls back to Azure OpenAI if Foundry is unavailable. |
 | 3 | Dispatch a task wave | The workflow engine runs subtasks concurrently, within the configured worker limit. The sandbox manager prepares a worker image, creates one temporary sandbox per subtask, and sends each task to the worker's HTTP API. |
-| 4 | Execute in workers | Each worker returns a structured finding. With an Azure OpenAI endpoint configured, the worker asks the model for a structured result. The current code also directly extracts PDF tables for a `document_extractor` task when a local file path is supplied. Python/shell helper functions are included in the image, but the current `WorkerAgent` does not dispatch tasks to them. The sandbox manager removes each sandbox after execution, including when a task fails. |
+| 4 | Execute in workers | Each worker returns a structured finding. Worker model requests use the Foundry project deployment first and Azure OpenAI as fallback. The current code also directly extracts PDF tables for a `document_extractor` task when a local file path is supplied. Python/shell helper functions are included in the image, but the current `WorkerAgent` does not dispatch tasks to them. The sandbox manager removes each sandbox after execution, including when a task fails. |
 | 5 | Review and correct | The reviewer assesses the collected findings. It can approve them or propose follow-up tasks for another sandbox wave. The number of review waves is bounded by configuration. |
 | 6 | Synthesize and respond | The synthesizer builds the final report from the findings and review rationale. The API returns the complete result or emits it as the final SSE event. |
 
@@ -44,7 +44,8 @@ sequenceDiagram
     actor Client
     participant Orchestrator as FastAPI API and workflow
     participant Agents as Planner, reviewer, synthesizer
-    participant AOAI as Azure OpenAI deployment
+    participant Foundry as Foundry project model
+    participant AOAI as Azure OpenAI fallback
     participant Manager as Sandbox manager
     participant Group as ACA Sandbox Group
     participant ACR as Azure Container Registry
@@ -53,8 +54,14 @@ sequenceDiagram
 
     Client->>Orchestrator: Submit objective
     Orchestrator->>Agents: Plan objective
-    Agents->>AOAI: Generate task plan using orchestrator identity
-    AOAI-->>Agents: Structured task plan
+    Agents->>Foundry: Generate task plan with orchestrator identity
+    alt Foundry available
+        Foundry-->>Agents: Structured task plan
+    else Foundry unavailable
+        Foundry--x Agents: Availability error
+        Agents->>AOAI: Retry with fallback deployment
+        AOAI-->>Agents: Structured task plan
+    end
     Agents-->>Orchestrator: Subtasks
 
     loop Review waves, up to MAX_REVIEW_WAVES
@@ -68,11 +75,19 @@ sequenceDiagram
             Manager->>Group: Create ephemeral sandbox
             Group-->>Manager: Sandbox endpoint on port 8080
             Manager->>Worker: GET /health, then POST /execute
-            opt Worker task calls Azure OpenAI
+            opt Worker task calls a model
                 Worker->>Egress: Send model request
-                Egress->>AOAI: Add Entra bearer token and forward request
-                AOAI-->>Egress: Model response
-                Egress-->>Worker: Model response
+                Egress->>Foundry: Add Foundry Entra token and forward
+                alt Foundry available
+                    Foundry-->>Egress: Model response
+                    Egress-->>Worker: Model response
+                else Foundry unavailable
+                    Foundry--x Egress: Availability error
+                    Worker->>Egress: Retry with Azure OpenAI endpoint
+                    Egress->>AOAI: Add Azure OpenAI token and forward
+                    AOAI-->>Egress: Model response
+                    Egress-->>Worker: Model response
+                end
             end
             Worker-->>Manager: WorkerFinding
             Manager->>Group: Delete ephemeral sandbox
@@ -82,8 +97,14 @@ sequenceDiagram
         end
 
         Orchestrator->>Agents: Review collected findings
-        Agents->>AOAI: Evaluate completeness and correctness
-        AOAI-->>Agents: Review result
+        Agents->>Foundry: Evaluate completeness and correctness
+        alt Foundry available
+            Foundry-->>Agents: Review result
+        else Foundry unavailable
+            Foundry--x Agents: Availability error
+            Agents->>AOAI: Retry with fallback deployment
+            AOAI-->>Agents: Review result
+        end
         alt Follow-up tasks requested and another wave remains
             Agents-->>Orchestrator: Follow-up subtasks
         else Approved, no follow-up tasks, or review limit reached
@@ -92,8 +113,14 @@ sequenceDiagram
     end
 
     Orchestrator->>Agents: Synthesize final result
-    Agents->>AOAI: Consolidate findings and review rationale
-    AOAI-->>Agents: Final report
+    Agents->>Foundry: Consolidate findings and review rationale
+    alt Foundry available
+        Foundry-->>Agents: Final report
+    else Foundry unavailable
+        Foundry--x Agents: Availability error
+        Agents->>AOAI: Retry with fallback deployment
+        AOAI-->>Agents: Final report
+    end
     Agents-->>Orchestrator: SwarmResult
     Orchestrator-->>Client: JSON result or final SSE event
 
@@ -106,14 +133,15 @@ sequenceDiagram
 | --- | --- | --- |
 | Client and API | Accept objectives, expose health and execution routes, and stream progress. | HTTP, FastAPI, Uvicorn, Server-Sent Events |
 | Workflow engine | Coordinate planning, concurrent task waves, review, follow-up, and synthesis. | Python `asyncio`, Pydantic |
-| Planner agent | Break the objective into independently executable tasks. | Azure OpenAI, OpenAI Python client, Azure Identity |
+| Model provider router | Try the Foundry project deployment first and route availability failures to Azure OpenAI. | OpenAI Python async client, Azure Identity |
+| Planner agent | Break the objective into independently executable tasks. | Foundry project endpoint, Azure OpenAI fallback, OpenAI Python client |
 | Sandbox manager | Prepare worker disk images, create and call sandboxes, limit concurrency, propagate trace context, and clean up. | Azure Container Apps Sandbox SDK, `httpx`, Azure Identity |
 | Worker service and agent | Accept tasks over HTTP and return structured findings using the configured model or local mock mode. | FastAPI, Uvicorn, OpenAI Python client |
 | Worker tools | Provide PDF structure and table extraction. Python/shell helpers and a reconciliation helper are included but are not dispatched by the current `WorkerAgent`. | `pdfplumber`, `pypdf`, `pandas`, `openpyxl`, Python subprocess helpers |
-| Reviewer and synthesizer | Evaluate the findings, request bounded follow-up work, and produce a consolidated report. | Azure OpenAI, OpenAI Python client, Azure Identity |
+| Reviewer and synthesizer | Evaluate the findings, request bounded follow-up work, and produce a consolidated report. | Foundry project endpoint, Azure OpenAI fallback, OpenAI Python client |
 | Telemetry | Record application traces and connect orchestrator and worker operations. | OpenTelemetry API, Azure Monitor OpenTelemetry, Application Insights |
 
-At runtime, the planner, reviewer, synthesizer, and worker agent use the configured Azure OpenAI model deployment when an endpoint is available. The worker's current direct tool path is PDF inspection and table extraction when a `document_extractor` task includes an accessible local file path. Other tasks use the model or local mock mode; helper functions for Python/shell execution are present but are not yet wired into agent tool selection.
+At runtime, the planner, reviewer, synthesizer, and worker agent try the configured Foundry project deployment first, then use the Azure OpenAI deployment when Foundry is unavailable. The worker's current direct tool path is PDF inspection and table extraction when a `document_extractor` task includes an accessible local file path. Other tasks use a model or local mock mode; helper functions for Python/shell execution are present but are not yet wired into agent tool selection.
 
 ## Low-level view: Azure resources and connections
 
@@ -127,16 +155,16 @@ The deployment is defined in `infra/main.bicep` and configured through Azure Dev
 | Worker sandbox | Runs the worker HTTP service on port `8080`. The current code exposes this port with anonymous port authentication, calls `/health` and `/execute`, then deletes the sandbox. |
 | Azure Container Registry (ACR) | Stores the orchestrator and worker container images. The sandbox group identity pulls the worker image to create or refresh a cached disk image. |
 | Azure AI Services account (`AIServices`) | Hosts the account-level Azure OpenAI model deployment and the Azure AI Foundry project as sibling resources. |
-| Azure OpenAI deployment | Model endpoint called by the planner, reviewer, synthesizer, and configured worker agent. Calls use the account's Azure OpenAI endpoint. |
-| Azure AI Foundry project | Provisioned under the same Azure AI Services account. Its endpoint, role assignment, and sandbox egress rule are configured, but the current workflow does not call the project API. |
-| User-assigned managed identities | The orchestrator identity pulls its image, calls Azure OpenAI, and manages sandbox resources. The sandbox group identity pulls worker images and supplies the identity used for model-token injection on sandbox egress. |
+| Azure OpenAI deployment | Fallback model endpoint for the planner, reviewer, synthesizer, and worker. Calls use the account's Azure OpenAI endpoint. |
+| Azure AI Foundry project | Primary model endpoint. Its deployment is selected by `FOUNDRY_MODEL_DEPLOYMENT` and called through the project's OpenAI-compatible endpoint. |
+| User-assigned managed identities | The orchestrator identity pulls its image, calls Foundry and Azure OpenAI, and manages sandbox resources. The sandbox group identity pulls worker images and supplies the identity used for model-token injection on sandbox egress. |
 | Application Insights and Log Analytics | Application Insights receives orchestrator telemetry and is linked to the Log Analytics workspace. The managed environment sends container platform logs to Log Analytics. |
 
 ### Identity and network flow
 
-- The orchestrator uses `DefaultAzureCredential` with its user-assigned managed identity for Azure resource operations and Azure OpenAI calls. The worker client supplies a placeholder authorization value for the sandbox egress policy to replace with an Entra bearer token; no model API key is stored.
+- The orchestrator uses `DefaultAzureCredential` with its user-assigned managed identity for Azure resource operations and model calls. The worker client supplies a placeholder authorization value for the sandbox egress policy to replace with an Entra bearer token; no model API key is stored.
 - The sandbox group's user-assigned identity is used for ACR image pulls and is the identity referenced by the sandbox egress policy for Entra token injection.
-- Sandbox egress uses full traffic inspection and defaults to `Deny`. The policy adds an `Authorization` bearer token for configured Azure OpenAI and Foundry hosts and allows the configured Application Insights telemetry hosts. This is ACA sandbox egress behavior; the template does not deploy a separate proxy service.
+- Sandbox egress uses full traffic inspection and defaults to `Deny`. The policy adds an `Authorization` bearer token for configured Foundry and Azure OpenAI hosts and allows the configured Application Insights telemetry hosts. This is ACA sandbox egress behavior; the template does not deploy a separate proxy service.
 - The worker port is exposed for the orchestrator to reach the sandbox worker API. The current worker port configuration uses anonymous port authentication; this is distinct from outbound egress controls.
 - Trace context is propagated from the orchestrator into sandboxes when Application Insights is configured.
 
@@ -145,9 +173,9 @@ The deployment is defined in `infra/main.bicep` and configured through Azure Dev
 The Bicep template creates an Azure AI Services account of kind `AIServices`. It creates two sibling resources beneath that account:
 
 1. An account-scoped Azure OpenAI model deployment.
-2. An Azure AI Foundry project.
+2. An Azure AI Foundry project. Configure a model deployment in the project and provide its name as `FOUNDRY_MODEL_DEPLOYMENT`; the template's `foundryModelDeploymentName` parameter defaults to the account deployment name but does not create a separate project deployment.
 
-The current agents call the model deployment through `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_DEPLOYMENT`. The Foundry project endpoint is supplied as configuration and the related permissions and egress rule are provisioned, but no current planner, reviewer, synthesizer, or worker code calls the Foundry project API. Adding a project API workflow would be a separate application change.
+The current agents first call the Foundry model deployment through `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_MODEL_DEPLOYMENT`, using the project's OpenAI-compatible route. If Foundry is unconfigured or unavailable, the router calls the Azure OpenAI fallback through `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_DEPLOYMENT`.
 
 ## Configuration and operating limits
 
@@ -159,8 +187,10 @@ The orchestrator reads settings from environment variables. The main workflow co
 | `MAX_REVIEW_WAVES` | `2` | Maximum review-wave count used to bound follow-up execution. |
 | `SANDBOX_TIMEOUT_SECONDS` | `180` | Timeout for the worker `/execute` request. |
 | `AZURE_OPENAI_ENDPOINT` | empty | Azure OpenAI account endpoint used by agents. |
-| `AZURE_OPENAI_DEPLOYMENT` | `gpt-4o` | Model deployment name used by agents. |
-| `FOUNDRY_PROJECT_ENDPOINT` | empty | Configured Foundry project endpoint; not called by the current workflow. |
+| `AZURE_OPENAI_DEPLOYMENT` | `gpt-4o` | Azure OpenAI model deployment used as the fallback provider. |
+| `FOUNDRY_PROJECT_ENDPOINT` | empty | Foundry project endpoint used by the primary provider. |
+| `FOUNDRY_MODEL_DEPLOYMENT` | Azure OpenAI deployment name | Name of an existing Foundry project model deployment; set separately if it differs. |
+| `LLM_PRIMARY_PROVIDER` | `foundry` | Preferred provider. The other configured provider is used as fallback for availability errors. |
 
 Infrastructure outputs and additional settings are defined in `infra/main.bicep`, `infra/main.bicepparam`, and `orchestrator/config.py`.
 

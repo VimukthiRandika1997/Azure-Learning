@@ -2,10 +2,8 @@
 
 import logging
 from typing import List, Optional
-from openai import AsyncAzureOpenAI
-from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
-from config import settings
+from model_router import model_router
 from schemas.task_schemas import ReviewDecision, SubTask, WorkerFinding
 
 logger = logging.getLogger("orchestrator.workflow.reviewer")
@@ -28,25 +26,6 @@ Decision Criteria:
 
 
 class ReviewerAgent:
-    def __init__(self):
-        self.endpoint = settings.azure_openai_endpoint
-        self.deployment = settings.azure_openai_deployment
-        self._client = None
-
-    def _get_client(self) -> Optional[AsyncAzureOpenAI]:
-        if not self.endpoint:
-            return None
-        if self._client is None:
-            token_provider = get_bearer_token_provider(
-                DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"
-            )
-            self._client = AsyncAzureOpenAI(
-                azure_endpoint=self.endpoint,
-                azure_ad_token_provider=token_provider,
-                api_version="2024-10-21",
-            )
-        return self._client
-
     async def review(
         self, objective: str, findings: List[WorkerFinding], current_wave: int, max_waves: int
     ) -> ReviewDecision:
@@ -59,8 +38,7 @@ class ReviewerAgent:
                 suggested_followup_tasks=[],
             )
 
-        client = self._get_client()
-        if not client:
+        if not model_router.has_configured_provider():
             # Mock review for local testing
             return ReviewDecision(
                 approved=True,
@@ -83,12 +61,15 @@ class ReviewerAgent:
             "Assess completeness and decide whether follow-up tasks are required."
         )
 
-        response = await client.beta.chat.completions.parse(
-            model=self.deployment,
-            messages=[
-                {"role": "system", "content": REVIEWER_SYSTEM_PROMPT},
-                {"role": "user", "content": user_content},
-            ],
-            response_format=ReviewDecision,
+        response = await model_router.call(
+            "reviewer",
+            lambda client, deployment: client.beta.chat.completions.parse(
+                model=deployment,
+                messages=[
+                    {"role": "system", "content": REVIEWER_SYSTEM_PROMPT},
+                    {"role": "user", "content": user_content},
+                ],
+                response_format=ReviewDecision,
+            ),
         )
         return response.choices[0].message.parsed

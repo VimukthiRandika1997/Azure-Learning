@@ -1,6 +1,6 @@
 # High-Level Architecture
 
-The main request path reads top to bottom, with model, registry, and telemetry services branching alongside it. This view reflects the current implementation in `orchestrator/` and `swarm-worker/`.
+The main request path reads top to bottom, with model, registry, and telemetry services branching alongside it. Model calls try the Foundry project deployment first and use the Azure OpenAI deployment as fallback. This view reflects the current implementation in `orchestrator/` and `swarm-worker/`.
 
 ![High-level architecture with Azure service icons](high-level.svg)
 
@@ -40,14 +40,18 @@ flowchart TB
     ACR["Azure Container Registry<br/>worker image"] -->|disk image source| GroupControl
 
     AIAccount["Azure AI Services account<br/>Foundry-enabled resource"]
-    Deployment["Azure OpenAI model deployment<br/>account-scoped; used by agents"]
-    Foundry["Azure AI Foundry project<br/>project endpoint provisioned; API not called"]
+    Deployment["Azure OpenAI model deployment<br/>account-scoped fallback"]
+    Foundry["Azure AI Foundry project<br/>primary model deployment"]
     AIAccount --> Deployment
     AIAccount --> Foundry
-    Planner -->|2. Planner model call with orchestrator identity| Deployment
-    Reviewer -->|4. Review call with orchestrator identity| Deployment
-    Synth -->|5. Synthesis call with orchestrator identity| Deployment
-    Egress -->|3. Matched endpoint; inject Entra bearer token| Deployment
+    Planner -->|2. Foundry-first model call| Foundry
+    Reviewer -->|4. Foundry-first review call| Foundry
+    Synth -->|5. Foundry-first synthesis call| Foundry
+    Planner -.->|AOAI fallback on availability errors| Deployment
+    Reviewer -.->|AOAI fallback on availability errors| Deployment
+    Synth -.->|AOAI fallback on availability errors| Deployment
+    Egress -->|3. Foundry-first; inject Entra token| Foundry
+    Egress -.->|AOAI fallback; inject Entra token| Deployment
 
     API -->|6. Return JSON result or SSE progress| Client
     API -.->|OpenTelemetry| Insights["Application Insights"]
@@ -71,10 +75,10 @@ flowchart TB
 ## Numbered flow
 
 1. The client submits an objective through the external ingress; the API starts the workflow.
-2. The planner creates a task plan, using the orchestrator identity for its Azure OpenAI call.
-3. The engine fans tasks out to ephemeral sandboxes. Each worker returns a finding; optional worker model calls use the sandbox egress policy.
+2. The planner creates a task plan through the Foundry project endpoint, using the orchestrator identity. It falls back to Azure OpenAI if Foundry is unavailable.
+3. The engine fans tasks out to ephemeral sandboxes. Each worker returns a finding; optional worker model calls use the sandbox egress policy and the same Foundry-first fallback order.
 4. The reviewer checks the combined findings. If follow-up tasks are needed, the workflow loops back to step 3 within the configured review-wave limit.
-5. The synthesizer combines the approved findings into the final report.
+5. The synthesizer combines the approved findings into the final report using Foundry first and Azure OpenAI as fallback.
 6. The API returns the result as JSON or streams progress through SSE.
 
 ## Runtime flow
@@ -86,9 +90,9 @@ flowchart TB
 
 ## Security and scope
 
-- The orchestrator uses its user-assigned managed identity for Azure OpenAI calls.
-- Worker model calls pass through the ACA sandbox egress policy. Unmatched outbound hosts are denied; configured model hosts receive an Authorization bearer token derived from the sandbox group's managed identity.
+- The orchestrator uses its user-assigned managed identity for Foundry and Azure OpenAI calls. It requires `Foundry User` and `Cognitive Services OpenAI User` access.
+- Worker model calls pass through the ACA sandbox egress policy. Unmatched outbound hosts are denied; the Foundry and Azure OpenAI endpoints receive provider-specific Entra bearer tokens from the sandbox group's managed identity.
 - The template configures this behavior in ACA. It does not deploy a separate egress proxy service.
-- The Azure OpenAI model deployment is account-scoped under the same Azure AI Services resource that contains the Foundry project. Planner, reviewer, synthesizer, and worker calls use the account's Azure OpenAI endpoint. The separate Foundry project endpoint is provisioned and included in sandbox configuration, but the current workflow code does not call the project API.
+- Planner, reviewer, synthesizer, and worker calls use `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_MODEL_DEPLOYMENT` first. When Foundry is unavailable, they use the account-scoped Azure OpenAI deployment through `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_DEPLOYMENT`.
 
 Azure service icons are from Microsoft's [Azure Architecture Icons](https://learn.microsoft.com/en-us/azure/architecture/icons/) set. The SVG is generated from the local icon assets with `node docs/architecture/render-diagrams.mjs`.

@@ -2,11 +2,8 @@
 
 import json
 import logging
-from typing import Optional
-from openai import AsyncAzureOpenAI
-from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
-from config import settings
+from model_router import model_router
 from schemas.task_schemas import SubTask, TaskPlan
 
 logger = logging.getLogger("orchestrator.workflow.planner")
@@ -30,29 +27,9 @@ Guidelines:
 
 
 class PlannerAgent:
-    def __init__(self):
-        self.endpoint = settings.azure_openai_endpoint
-        self.deployment = settings.azure_openai_deployment
-        self._client = None
-
-    def _get_client(self) -> Optional[AsyncAzureOpenAI]:
-        if not self.endpoint:
-            return None
-        if self._client is None:
-            token_provider = get_bearer_token_provider(
-                DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"
-            )
-            self._client = AsyncAzureOpenAI(
-                azure_endpoint=self.endpoint,
-                azure_ad_token_provider=token_provider,
-                api_version="2024-10-21",
-            )
-        return self._client
-
     async def plan(self, objective: str) -> TaskPlan:
         """Decompose objective into parallel sub-tasks."""
-        client = self._get_client()
-        if not client:
+        if not model_router.has_configured_provider():
             # Fallback mock plan for local run
             logger.info("[Planner] OpenAI endpoint not set, generating mock plan.")
             return TaskPlan(
@@ -82,12 +59,15 @@ class PlannerAgent:
                 ],
             )
 
-        response = await client.beta.chat.completions.parse(
-            model=self.deployment,
-            messages=[
-                {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
-                {"role": "user", "content": f"Decompose this objective into parallel sub-tasks:\n\n{objective}"},
-            ],
-            response_format=TaskPlan,
+        response = await model_router.call(
+            "planner",
+            lambda client, deployment: client.beta.chat.completions.parse(
+                model=deployment,
+                messages=[
+                    {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
+                    {"role": "user", "content": f"Decompose this objective into parallel sub-tasks:\n\n{objective}"},
+                ],
+                response_format=TaskPlan,
+            ),
         )
         return response.choices[0].message.parsed

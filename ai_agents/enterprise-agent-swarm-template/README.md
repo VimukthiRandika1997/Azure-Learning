@@ -12,10 +12,11 @@ This template provides an **orchestrated multi-agent fan-out architecture**:
 
 1. **Planner Agent:** Dynamically decomposes a complex objective or large document into 2–6 independent subtasks.
 2. **Parallel Ephemeral Sandboxes (ACA Sandboxes):** Each subtask runs concurrently in its own dedicated, hardware-isolated Linux microVM provisioned in sub-seconds.
-3. **Keyless L7 Network Security:** ACA sandbox egress applies default-deny host rules and transforms Authorization headers with Entra ID tokens for configured Azure model endpoints. The template does not deploy a separate proxy service.
-4. **Autonomous Worker Execution:** Workers execute Python scripts, bash commands, OCR tools, or table parsers in true isolation.
-5. **Reviewer & Reflection Loop:** A Reviewer agent audits collected findings against mathematical constraints and completeness criteria. If gaps or discrepancies exist, it triggers a bounded follow-up wave.
-6. **Synthesizer / Deliverable Generator:** Combines verified findings into an executive report, structured JSON dossier, or reconciled ledger.
+3. **Foundry-First Model Routing:** Agents call the configured Azure AI Foundry project deployment first and fall back to the Azure OpenAI deployment when Foundry is unavailable. Both paths use managed identity authentication.
+4. **Keyless L7 Network Security:** ACA sandbox egress applies default-deny host rules and transforms Authorization headers with Entra ID tokens for configured model endpoints. The template does not deploy a separate proxy service.
+5. **Autonomous Worker Execution:** Workers run tasks in ephemeral ACA Sandboxes with optional model calls and document extraction tools.
+6. **Reviewer & Reflection Loop:** A Reviewer agent audits collected findings against mathematical constraints and completeness criteria. If gaps or discrepancies exist, it triggers a bounded follow-up wave.
+7. **Synthesizer / Deliverable Generator:** Combines verified findings into an executive report, structured JSON dossier, or reconciled ledger.
 
 See the [high-level architecture](docs/architecture/high-level.md) for the runtime flow and the [low-level architecture](docs/architecture/low-level.md) for Azure resources, identities, and network flows. Both pages include a rendered diagram with official Azure service icons and editable Mermaid source.
 
@@ -168,7 +169,7 @@ python examples/test_local_workflow.py
 
 ### Running the Orchestrator Locally
 
-Set your local environment variables in `.env` (referencing your Azure OpenAI / ACA deployment) and run:
+Set your local environment variables in `.env` (referencing your Foundry project model, Azure OpenAI fallback, and ACA deployment) and run:
 
 ```shell
 cd orchestrator

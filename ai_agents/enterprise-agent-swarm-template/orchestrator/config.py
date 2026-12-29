@@ -15,6 +15,11 @@ class Settings:
     azure_openai_endpoint: str = os.getenv("AZURE_OPENAI_ENDPOINT", "")
     azure_openai_deployment: str = os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-4o")
     foundry_project_endpoint: str = os.getenv("FOUNDRY_PROJECT_ENDPOINT", "")
+    foundry_model_deployment: str = (
+        os.getenv("FOUNDRY_MODEL_DEPLOYMENT", "").strip()
+        or os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-4o")
+    )
+    llm_primary_provider: str = os.getenv("LLM_PRIMARY_PROVIDER", "foundry").strip().lower()
 
     # ACA Sandboxes
     sandbox_group: str = os.getenv("SANDBOX_GROUP", "")
