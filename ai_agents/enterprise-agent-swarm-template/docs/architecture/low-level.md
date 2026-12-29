@@ -2,6 +2,13 @@
 
 This deployment view names the Azure resources, identity assignments, ports, and runtime connections defined by `infra/main.bicep` and the application code. The main dependency path reads top to bottom; peer services and identities sit side by side where practical. Solid arrows show resource relationships, runtime calls, or data flow; dotted arrows show provisioning, identity, or telemetry relationships.
 
+![Low-level deployment architecture with Azure service icons](low-level.svg)
+
+The rendered diagram uses official Azure Architecture Icons V25. The Mermaid source remains available below for editing the logical flow.
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 flowchart TB
     Developer["Developer / azd"] -.->|provision Bicep and build/push orchestrator image| ACR
@@ -69,6 +76,8 @@ flowchart TB
     class AppInsights,LogAnalytics observability
 ```
 
+</details>
+
 ## Numbered runtime flow
 
 1. The client sends a request through external ingress to the orchestrator API.
@@ -89,6 +98,8 @@ The numbers mark runtime flow. Deployment, RBAC, and telemetry arrows are cross-
 - The Foundry role and egress rule are provisioned, but no current worker or orchestrator workflow invokes Foundry. Worker trace context is passed into the sandbox; the current worker code does not initialize an OpenTelemetry exporter.
 - The Azure AI Services account is configured with public network access enabled. This template does not define a VNet, private endpoints, or private Container Apps ingress.
 - The ACA managed environment sends platform container logs to Log Analytics. The orchestrator configures Azure Monitor OpenTelemetry with Application Insights, which is linked to the same workspace.
+
+Azure service icons are from Microsoft's [Azure Architecture Icons](https://learn.microsoft.com/en-us/azure/architecture/icons/) set. The SVG is generated from the local icon assets with `node docs/architecture/render-diagrams.mjs`.
 
 ## Implementation references
 

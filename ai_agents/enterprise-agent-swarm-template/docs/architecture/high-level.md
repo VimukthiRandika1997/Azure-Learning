@@ -2,6 +2,13 @@
 
 The main request path reads top to bottom, with model, registry, and telemetry services branching alongside it. This view reflects the current implementation in `orchestrator/` and `swarm-worker/`.
 
+![High-level architecture with Azure service icons](high-level.svg)
+
+The rendered diagram uses official Azure Architecture Icons V25. The Mermaid source remains available below for editing the logical flow.
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 flowchart TB
     Client["User or client"] -->|1. Submit objective over HTTPS| Ingress["Container Apps external ingress<br/>target port 8000"]
@@ -55,6 +62,8 @@ flowchart TB
     class Insights,Logs observability
 ```
 
+</details>
+
 ## Numbered flow
 
 1. The client submits an objective through the external ingress; the API starts the workflow.
@@ -77,3 +86,5 @@ flowchart TB
 - Worker model calls pass through the ACA sandbox egress policy. Unmatched outbound hosts are denied; configured model hosts receive an Authorization bearer token derived from the sandbox group's managed identity.
 - The template configures this behavior in ACA. It does not deploy a separate egress proxy service.
 - The Foundry project is provisioned and its endpoint is included in sandbox configuration, but the current workflow code does not call that endpoint.
+
+Azure service icons are from Microsoft's [Azure Architecture Icons](https://learn.microsoft.com/en-us/azure/architecture/icons/) set. The SVG is generated from the local icon assets with `node docs/architecture/render-diagrams.mjs`.

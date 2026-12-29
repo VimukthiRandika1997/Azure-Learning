@@ -17,7 +17,7 @@ This template provides an **orchestrated multi-agent fan-out architecture**:
 5. **Reviewer & Reflection Loop:** A Reviewer agent audits collected findings against mathematical constraints and completeness criteria. If gaps or discrepancies exist, it triggers a bounded follow-up wave.
 6. **Synthesizer / Deliverable Generator:** Combines verified findings into an executive report, structured JSON dossier, or reconciled ledger.
 
-See the [high-level architecture](docs/architecture/high-level.md) for the runtime flow and the [low-level architecture](docs/architecture/low-level.md) for Azure resources, identities, and network flows.
+See the [high-level architecture](docs/architecture/high-level.md) for the runtime flow and the [low-level architecture](docs/architecture/low-level.md) for Azure resources, identities, and network flows. Both pages include a rendered diagram with official Azure service icons and editable Mermaid source.
 
 ---
 
@@ -34,7 +34,11 @@ enterprise-agent-swarm-template/
 ├── docs/                              # Architecture documentation
 │   └── architecture/
 │       ├── high-level.md              # Runtime flow and service boundaries
-│       └── low-level.md               # Azure resources, identities, and network flows
+│       ├── low-level.md               # Azure resources, identities, and network flows
+│       ├── high-level.svg              # Rendered diagram with embedded Azure icons
+│       ├── low-level.svg               # Rendered diagram with embedded Azure icons
+│       ├── icons/                      # Microsoft Azure Architecture Icons V25
+│       └── render-diagrams.mjs         # Regenerate the rendered SVG diagrams
 ├── orchestrator/                      # Orchestrator FastAPI service & Agent Swarm core
 │   ├── Dockerfile
 │   ├── requirements.txt
