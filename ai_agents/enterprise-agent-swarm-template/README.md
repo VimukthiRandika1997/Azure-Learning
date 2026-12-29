@@ -19,6 +19,8 @@ This template provides an **orchestrated multi-agent fan-out architecture**:
 
 See the [high-level architecture](docs/architecture/high-level.md) for the runtime flow and the [low-level architecture](docs/architecture/low-level.md) for Azure resources, identities, and network flows. Both pages include a rendered diagram with official Azure service icons and editable Mermaid source.
 
+For a narrative walkthrough of the agent workflow and its high-level and low-level technologies, see the [Agentic System Guide](docs/README.md).
+
 ---
 
 ## 2. Repository Layout
