@@ -61,11 +61,11 @@ function component(x, y, w, h, title, detail, tone = 'blue') {
 }
 
 function azureService(x, y, w, h, title, detail, iconName, prefix) {
-  return `${rounded(x, y, w, h, '#ffffff', '#b7c7d8', 16)}${embeddedIcon(iconName, x + 18, y + 20, 50, prefix)}${text(x + 82, y + 40, title, 'cardTitle')}${lines(x + 82, y + 65, detail, 'cardBody', 19)}`;
+  return `${rounded(x, y, w, h, '#ffffff', '#b7c7d8', 16)}${embeddedIcon(iconName, x + 18, y + 20, 56, prefix)}${text(x + 82, y + 40, title, 'cardTitle')}${lines(x + 82, y + 65, detail, 'cardBody', 19)}`;
 }
 
 function frame(x, y, w, h, title, iconName, prefix, fill = '#f0f7fd') {
-  return `${rounded(x, y, w, h, fill, '#7aaed6', 22)}${embeddedIcon(iconName, x + 22, y + 17, 46, prefix)}${text(x + 80, y + 43, title, 'frameTitle')}`;
+  return `${rounded(x, y, w, h, fill, '#7aaed6', 22)}${embeddedIcon(iconName, x + 22, y + 17, 50, prefix)}${text(x + 80, y + 43, title, 'frameTitle')}`;
 }
 
 function header(width, height, title, subtitle) {
@@ -80,16 +80,16 @@ function header(width, height, title, subtitle) {
   text{font-family:Segoe UI,Arial,sans-serif;fill:#172b4d}
   .title{font-size:30px;font-weight:700}
   .subtitle{font-size:15px;fill:#536577}
-  .frameTitle{font-size:18px;font-weight:700}
-  .cardTitle{font-size:15px;font-weight:700}
-  .cardBody{font-size:12.5px;fill:#536577}
+  .frameTitle{font-size:19px;font-weight:700}
+  .cardTitle{font-size:16px;font-weight:700}
+  .cardBody{font-size:13.5px;fill:#536577}
   .body{font-size:14px}
-  .edgeLabel{font-size:12px;font-weight:600;fill:#425466;paint-order:stroke;stroke:#ffffff;stroke-width:5px;stroke-linejoin:round}
-  .flow{fill:none;stroke:#536577;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
-  .dashed{fill:none;stroke:#8997a7;stroke-width:1.8;stroke-dasharray:7 6;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrowMuted)}
+  .edgeLabel{font-size:14px;font-weight:600;fill:#425466;paint-order:stroke;stroke:#ffffff;stroke-width:5px;stroke-linejoin:round}
+  .flow{fill:none;stroke:#536577;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+  .dashed{fill:none;stroke:#8997a7;stroke-width:2.1;stroke-dasharray:7 6;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrowMuted)}
   .badge rect{fill:#0078d4;stroke:#ffffff;stroke-width:2}
-  .badge text{font-size:12px;font-weight:700;fill:#ffffff}
-  .legend{font-size:12px;fill:#536577}
+  .badge text{font-size:14px;font-weight:700;fill:#ffffff}
+  .legend{font-size:13px;fill:#536577}
 </style>
 <rect width="100%" height="100%" fill="#f7f9fc"/>
 ${text(48, 50, title, 'title')}${text(48, 78, subtitle, 'subtitle')}
@@ -119,7 +119,7 @@ function buildHigh() {
   s += frame(700, 650, 660, 280, 'Azure Container Apps Sandbox Group', 'aca-sandboxes.svg', 'hi-sbx', '#fffaf4');
   s += component(740, 755, 260, 110, 'Ephemeral worker sandboxes', ['One isolated microVM per subtask', 'Worker HTTP API · port 8080'], 'orange');
   s += component(1050, 755, 270, 110, 'Sandbox EgressPolicy', ['Default deny · host rules', 'Entra bearer-token transform'], 'orange');
-  s += azureService(28, 740, 280, 130, 'Azure Container Registry', ['Worker image source'], 'container-registries.svg', 'hi-acr');
+  s += azureService(28, 740, 300, 130, 'Azure Container Registry', ['Worker image source'], 'container-registries.svg', 'hi-acr');
   s += rounded(1670, 160, 390, 385, '#f9f7ff', '#a99bd5', 20);
   s += text(1700, 193, 'Azure AI Services account / Foundry', 'frameTitle');
   s += azureService(1740, 225, 320, 145, 'Azure OpenAI deployment', ['Account-level model deployment', 'Called via Azure OpenAI endpoint'], 'azure-openai.svg', 'hi-openai');
@@ -127,17 +127,17 @@ function buildHigh() {
   s += azureService(1740, 650, 320, 145, 'Application Insights', ['Orchestrator telemetry', 'Workspace linked to Log Analytics'], 'application-insights.svg', 'hi-ai');
   s += azureService(1740, 840, 320, 145, 'Log Analytics', ['ACA environment logs', '30-day retention'], 'log-analytics-workspaces.svg', 'hi-la');
 
-  s += flow('M228 280 H280', '1', 'HTTPS request', 254, 252, 254, 307);
-  s += flow('M450 275 H520', '1', 'Start workflow', 485, 250, 485, 307);
+  s += flow('M228 280 H280', '1', 'HTTPS request', 254, 252, 254, 220);
+  s += flow('M450 275 H520', '1', 'Start workflow', 485, 250, 485, 220);
   s += flow('M625 340 V430', '2', 'Plan objective', 665, 372, 705, 390, { anchor: 'start' });
   s += flow('M730 480 H800', '3', 'Task wave', 765, 454, 765, 420);
   s += flow('M1000 480 H1080', '4', 'Review findings', 1040, 454, 1040, 420);
   s += flow('M1290 480 H1360', '5', 'Approved findings', 1325, 454, 1325, 420);
   s += flow('M1150 430 C1150 365 930 365 930 430', '4b', 'Bounded follow-up loop', 1040, 355, 1040, 330);
   s += flow('M850 535 V755', '3a', 'Create sandbox', 810, 610, 880, 638, { anchor: 'start' });
-  s += flow('M960 755 V535', '3d', 'Worker findings', 995, 680, 1000, 730, { anchor: 'start' });
+  s += flow('M960 865 V950 H1400 V565 H1000 V535', '3d', 'Worker findings', 1160, 980, 1200, 985, { anchor: 'start' });
   s += flow('M1000 810 H1050', '3b', 'Optional model call', 1025, 785, 1025, 890);
-  s += flow('M308 805 H660 V690 H700', '', 'Worker image source', 0, 0, 480, 784, { dashed: true });
+  s += flow('M328 805 H660 V690 H700', '', 'Worker image source', 0, 0, 490, 784, { dashed: true });
   s += flow('M730 285 H1740', '2·4·5', 'Agent model calls', 1260, 253, 1260, 313);
   s += flow('M1620 560 H1680 V715 H1740', '', 'OpenTelemetry', 0, 0, 1680, 535, { dashed: true });
   s += flow('M1620 580 H1640 V915 H1740', '', 'Container logs', 0, 0, 1625, 815, { dashed: true, anchor: 'end' });
@@ -162,7 +162,7 @@ function buildLow() {
 
   s += rounded(1700, 160, 360, 340, '#f9f7ff', '#a99bd5', 20);
   s += text(1730, 193, 'Azure AI Services account + Foundry', 'frameTitle');
-  s += azureService(1730, 215, 310, 145, 'Azure OpenAI deployment', ['Account-level model deployment', 'Used by agents via OpenAI endpoint'], 'azure-openai.svg', 'lo-openai');
+  s += azureService(1730, 215, 310, 145, 'Azure OpenAI deployment', ['Account-level model deployment', 'Agents use Azure OpenAI endpoint'], 'azure-openai.svg', 'lo-openai');
   s += azureService(1730, 385, 310, 100, 'Foundry project', ['Project endpoint is configured', 'Project API not called by workflow'], 'foundry-project.svg', 'lo-foundry');
 
   s += frame(300, 600, 1200, 350, 'Microsoft.App · ACA Sandbox Group and runtimes', 'aca-sandboxes.svg', 'lo-sbx', '#fffaf4');
@@ -175,7 +175,7 @@ function buildLow() {
   s += azureService(1650, 780, 330, 125, 'Application Insights', ['Orchestrator telemetry', 'Workspace linked'], 'application-insights.svg', 'lo-ai');
   s += azureService(1650, 970, 330, 125, 'Log Analytics', ['ACA platform logs', '30-day retention'], 'log-analytics-workspaces.svg', 'lo-la');
 
-  s += rounded(540, 1010, 230, 140, '#ffffff', '#b7c7d8', 16);
+  s += rounded(540, 1010, 260, 140, '#ffffff', '#b7c7d8', 16);
   s += embeddedIcon('container-registries.svg', 558, 1025, 44, 'lo-acr');
   s += text(610, 1048, 'Container Registry', 'cardTitle');
   s += lines(558, 1082, ['Admin user disabled', 'App + worker images'], 'cardBody', 20);
@@ -192,7 +192,7 @@ function buildLow() {
   s += text(1272, 1140, 'Attached to sandbox group', 'legend');
 
   s += flow('M228 280 H330', '1', 'HTTPS request', 279, 252, 279, 307);
-  s += flow('M525 315 H610', '1', 'Route to API', 567, 285, 567, 342);
+  s += flow('M525 315 H610', '1', 'Route to API', 567, 285, 567, 405);
   s += flow('M330 340 H228', '6', 'JSON result / SSE', 279, 375, 279, 415);
   s += flow('M960 315 H1730', '2·4·5', 'Entra-authenticated model calls', 1345, 285, 1345, 344);
   s += flow('M785 375 V520 H280 V745 H335', '3', 'Create / delete sandboxes', 550, 548, 590, 552, { anchor: 'start' });
