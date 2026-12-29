@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: enterprise-agent-swarm
+metadata:
+  template: enterprise-agent-swarm@1.0.0
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+services:
+  orchestrator:
+    project: ./orchestrator
+    language: python
+    host: containerapp
+    docker:
+      path: Dockerfile
+      context: .
+      remoteBuild: true
+      registry: ${AZURE_CONTAINER_REGISTRY_ENDPOINT}
+
+hooks:
+  postprovision:
+    posix:
+      shell: sh
+      run: |
+        set -e
+        bash swarm-worker/build.sh
+    windows:
+      shell: powershell
+      run: |
+        powershell -ExecutionPolicy Bypass -NoProfile -File swarm-worker/build.ps1
+        if ($LASTEXITCODE -ne 0) { throw "swarm-worker build failed with exit code $LASTEXITCODE" }

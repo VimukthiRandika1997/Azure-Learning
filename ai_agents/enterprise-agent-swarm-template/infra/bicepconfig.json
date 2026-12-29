@@ -1,0 +1,17 @@
+{
+  "analyzers": {
+    "core": {
+      "rules": {
+        "no-unused-params": {
+          "level": "warning"
+        },
+        "no-unused-vars": {
+          "level": "warning"
+        },
+        "use-recent-api-versions": {
+          "level": "off"
+        }
+      }
+    }
+  }
+}
