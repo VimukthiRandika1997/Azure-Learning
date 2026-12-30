@@ -27,7 +27,8 @@ hooks:
         set -e
         bash swarm-worker/build.sh
     windows:
-      shell: powershell
+      shell: pwsh
       run: |
-        powershell -ExecutionPolicy Bypass -NoProfile -File swarm-worker/build.ps1
+        $ErrorActionPreference = 'Stop'
+        & ./swarm-worker/build.ps1
         if ($LASTEXITCODE -ne 0) { throw "swarm-worker build failed with exit code $LASTEXITCODE" }
