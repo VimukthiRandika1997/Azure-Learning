@@ -33,6 +33,26 @@ param maxExecutions int = 10
 @maxValue(3600)
 param replicaTimeout int = 1800
 
+@description('Initial visibility lease in seconds; the worker renews it while processing.')
+@minValue(15)
+@maxValue(604800)
+param queueVisibilityTimeoutSeconds int = 120
+
+@description('Maximum number of receives before the message is moved to the poison queue.')
+@minValue(1)
+@maxValue(100)
+param messageMaxDequeueCount int = 5
+
+@description('Base delay in seconds for the first retry; later retries use exponential backoff.')
+@minValue(1)
+@maxValue(3600)
+param messageRetryBaseDelaySeconds int = 30
+
+@description('Maximum delay in seconds between retries.')
+@minValue(1)
+@maxValue(604800)
+param messageRetryMaxDelaySeconds int = 900
+
 @description('CPU allocated to the worker container, expressed as a numeric string such as 0.5.')
 param containerCpu string = '0.5'
 
@@ -48,6 +68,7 @@ param tags object = {
 
 var nameSuffix = uniqueString(resourceGroup().id, resourcePrefix)
 var storageAccountName = 'st${nameSuffix}'
+var poisonQueueName = 'poison-${nameSuffix}'
 var containerRegistryName = 'acr${nameSuffix}'
 var managedIdentityName = 'id-${resourcePrefix}-${nameSuffix}'
 var containerAppEnvironmentName = 'cae-${resourcePrefix}-${nameSuffix}'
@@ -75,6 +96,7 @@ module containerAppJob './modules/container-app-job.bicep' = {
     environmentResourceId: managedEnvironment.id
     storageAccountName: storageAccount.name
     queueName: queueName
+    poisonQueueName: poisonQueueName
     containerImage: containerImage
     registryLoginServer: registryLoginServer
     identityResourceId: workerIdentity.id
@@ -83,6 +105,10 @@ module containerAppJob './modules/container-app-job.bicep' = {
     queueLengthTarget: queueLengthTarget
     maxExecutions: maxExecutions
     replicaTimeout: replicaTimeout
+    queueVisibilityTimeoutSeconds: queueVisibilityTimeoutSeconds
+    messageMaxDequeueCount: messageMaxDequeueCount
+    messageRetryBaseDelaySeconds: messageRetryBaseDelaySeconds
+    messageRetryMaxDelaySeconds: messageRetryMaxDelaySeconds
     containerCpu: containerCpu
     containerMemory: containerMemory
   }
@@ -91,3 +117,4 @@ module containerAppJob './modules/container-app-job.bicep' = {
 output jobName string = containerAppJob.outputs.jobName
 output jobResourceId string = containerAppJob.outputs.jobResourceId
 output containerImage string = containerImage
+output poisonQueueName string = poisonQueueName

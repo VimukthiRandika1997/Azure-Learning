@@ -25,6 +25,7 @@ param tags object = {
 
 var nameSuffix = uniqueString(resourceGroup().id, resourcePrefix)
 var storageAccountName = 'st${nameSuffix}'
+var poisonQueueName = 'poison-${nameSuffix}'
 var containerRegistryName = 'acr${nameSuffix}'
 var managedIdentityName = 'id-${resourcePrefix}-${nameSuffix}'
 var logAnalyticsWorkspaceName = 'law-${resourcePrefix}-${nameSuffix}'
@@ -44,6 +45,7 @@ module storageQueue './modules/storage-queue.bicep' = {
   params: {
     storageAccountName: storageAccountName
     queueName: queueName
+    poisonQueueName: poisonQueueName
     workerPrincipalId: jobIdentity.outputs.principalId
     location: location
     tags: tags
@@ -75,6 +77,8 @@ output storageAccountName string = storageQueue.outputs.storageAccountName
 output storageAccountResourceId string = storageQueue.outputs.storageAccountResourceId
 output queueName string = queueName
 output queueResourceId string = storageQueue.outputs.queueResourceId
+output poisonQueueName string = poisonQueueName
+output poisonQueueResourceId string = storageQueue.outputs.poisonQueueResourceId
 output containerRegistryName string = containerRegistry.outputs.registryName
 output containerRegistryLoginServer string = containerRegistry.outputs.loginServer
 output containerRegistryResourceId string = containerRegistry.outputs.registryResourceId

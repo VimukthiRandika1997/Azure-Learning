@@ -16,6 +16,9 @@ param storageAccountName string
 @description('Queue name watched and consumed by the job.')
 param queueName string
 
+@description('Queue that receives permanently failed and exhausted messages.')
+param poisonQueueName string
+
 @description('Full image reference for the worker container.')
 param containerImage string
 
@@ -39,6 +42,18 @@ param maxExecutions int = 10
 
 @description('Maximum duration for one job replica, in seconds.')
 param replicaTimeout int = 1800
+
+@description('Initial queue visibility lease in seconds; the worker renews it during processing.')
+param queueVisibilityTimeoutSeconds int = 120
+
+@description('Maximum queue receives before moving a message to the poison queue.')
+param messageMaxDequeueCount int = 5
+
+@description('Base delay in seconds for the first queue retry.')
+param messageRetryBaseDelaySeconds int = 30
+
+@description('Maximum queue retry delay in seconds.')
+param messageRetryMaxDelaySeconds int = 900
 
 @description('CPU allocation for the worker container as a numeric string.')
 param containerCpu string = '0.5'
@@ -78,7 +93,9 @@ module job 'br/public:avm/res/app/job:0.7.2' = {
       }
     }
     replicaTimeout: replicaTimeout
-    replicaRetryLimit: 3
+    // Queue visibility and dequeue count own message retries. Avoid immediate
+    // Container Apps replica retries against a message that is still hidden.
+    replicaRetryLimit: 0
     managedIdentities: {
       systemAssigned: false
       userAssignedResourceIds: [
@@ -109,8 +126,28 @@ module job 'br/public:avm/res/app/job:0.7.2' = {
             value: queueName
           }
           {
+            name: 'AZURE_STORAGE_POISON_QUEUE_NAME'
+            value: poisonQueueName
+          }
+          {
             name: 'AZURE_CLIENT_ID'
             value: identityClientId
+          }
+          {
+            name: 'QUEUE_VISIBILITY_TIMEOUT_SECONDS'
+            value: string(queueVisibilityTimeoutSeconds)
+          }
+          {
+            name: 'MESSAGE_MAX_DEQUEUE_COUNT'
+            value: string(messageMaxDequeueCount)
+          }
+          {
+            name: 'MESSAGE_RETRY_BASE_DELAY_SECONDS'
+            value: string(messageRetryBaseDelaySeconds)
+          }
+          {
+            name: 'MESSAGE_RETRY_MAX_DELAY_SECONDS'
+            value: string(messageRetryMaxDelaySeconds)
           }
         ]
       }

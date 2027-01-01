@@ -8,6 +8,11 @@ param storageAccountName string
 @maxLength(63)
 param queueName string
 
+@description('Name of the queue that stores messages which cannot be processed.')
+@minLength(3)
+@maxLength(63)
+param poisonQueueName string
+
 @description('Principal ID of the worker identity that reads and deletes queue messages.')
 param workerPrincipalId string
 
@@ -45,6 +50,16 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.31.2' = {
             }
           ]
         }
+        {
+          name: poisonQueueName
+          roleAssignments: [
+            {
+              principalId: workerPrincipalId
+              principalType: 'ServicePrincipal'
+              roleDefinitionIdOrName: 'Storage Queue Data Message Sender'
+            }
+          ]
+        }
       ]
     }
     tags: tags
@@ -54,3 +69,4 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.31.2' = {
 output storageAccountName string = storageAccount.outputs.name
 output storageAccountResourceId string = storageAccount.outputs.resourceId
 output queueResourceId string = resourceId('Microsoft.Storage/storageAccounts/queueServices/queues', storageAccountName, 'default', queueName)
+output poisonQueueResourceId string = resourceId('Microsoft.Storage/storageAccounts/queueServices/queues', storageAccountName, 'default', poisonQueueName)

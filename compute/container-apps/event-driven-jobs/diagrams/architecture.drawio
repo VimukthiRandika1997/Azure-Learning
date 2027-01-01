@@ -20,13 +20,16 @@
                     <mxGeometry height="28" width="28" x="292" y="105" as="geometry"/>
                 </mxCell>
                 <mxCell id="hl-storage" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=52;spacingTop=10;fontSize=14;fontStyle=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.5;" value="Azure Storage account&#xa;StorageV2 • Shared Key disabled" vertex="1">
-                    <mxGeometry height="190" width="300" x="350" y="170" as="geometry"/>
+                    <mxGeometry height="270" width="300" x="350" y="170" as="geometry"/>
                 </mxCell>
                 <mxCell id="hl-storage-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/storage/Storage_Accounts.svg;" value="" vertex="1">
                     <mxGeometry height="38" width="38" x="360" y="178" as="geometry"/>
                 </mxCell>
                 <mxCell id="hl-queue" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3F8;strokeColor=#0078D4;fontSize=14;fontStyle=1;" value="Storage Queue&#xa;work-items" vertex="1">
                     <mxGeometry height="70" width="190" x="405" y="255" as="geometry"/>
+                </mxCell>
+                <mxCell id="hl-poison" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF5F5;strokeColor=#C50F1F;fontSize=14;fontStyle=1;" value="Storage Queue&#xa;poison messages" vertex="1">
+                    <mxGeometry height="70" width="190" x="405" y="345" as="geometry"/>
                 </mxCell>
                 <mxCell id="hl-env" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=50;spacingTop=10;fontSize=14;fontStyle=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.5;" value="Container Apps managed environment" vertex="1">
                     <mxGeometry height="245" width="400" x="790" y="150" as="geometry"/>
@@ -46,7 +49,7 @@
                 <mxCell id="hl-acr-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/containers/Container_Registries.svg;" value="" vertex="1">
                     <mxGeometry height="40" width="40" x="360" y="559" as="geometry"/>
                 </mxCell>
-                <mxCell id="hl-identity" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=55;fillColor=#E8F8F5;strokeColor=#117864;strokeWidth=1.5;fontSize=13;fontStyle=1;" value="User-assigned managed identity&#xa;Queue data access + ACR pull" vertex="1">
+                <mxCell id="hl-identity" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=55;fillColor=#E8F8F5;strokeColor=#117864;strokeWidth=1.5;fontSize=13;fontStyle=1;" value="User-assigned managed identity&#xa;Work queue + poison sender + ACR pull" vertex="1">
                     <mxGeometry height="105" width="320" x="750" y="545" as="geometry"/>
                 </mxCell>
                 <mxCell id="hl-identity-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/identity/Managed_Identities.svg;" value="" vertex="1">
@@ -70,6 +73,9 @@
                 <mxCell id="hl-edge-read" edge="1" parent="1" source="hl-job" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2874A6;strokeWidth=2;fontSize=11;endArrow=block;" target="hl-queue" value="read; delete after success">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
+                <mxCell id="hl-edge-poison" edge="1" parent="1" source="hl-job" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C50F1F;strokeWidth=2;fontSize=11;endArrow=block;" target="hl-poison" value="permanent / exhausted failures">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
                 <mxCell id="hl-edge-image" edge="1" parent="1" source="hl-acr" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6C757D;strokeWidth=2;dashed=1;fontSize=11;endArrow=block;" target="hl-job" value="">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
@@ -78,13 +84,11 @@
                         <mxPoint y="1" as="offset"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="hl-edge-identity-queue" edge="1" parent="1" source="hl-identity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#117864;strokeWidth=1.5;dashed=1;fontSize=10;endArrow=block;" target="hl-queue" value="">
+                <mxCell id="hl-edge-identity-queue" edge="1" parent="1" source="hl-identity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#117864;strokeWidth=1.5;dashed=1;fontSize=10;endArrow=block;" target="hl-queue" value="Storage Queue Data Contributor">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="5WTkNYhtrybw8obhXnu1-1" connectable="0" parent="hl-edge-identity-queue" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontSize=10;" value="Storage Queue Data Contributor" vertex="1">
-                    <mxGeometry relative="1" x="0.1008" y="-1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
+                <mxCell id="hl-edge-identity-poison" edge="1" parent="1" source="hl-identity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#117864;strokeWidth=1.5;dashed=1;fontSize=10;endArrow=block;" target="hl-poison" value="Storage Queue Data Message Sender">
+                    <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
                 <mxCell id="hl-edge-identity-acr" edge="1" parent="1" source="hl-identity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#117864;strokeWidth=1.5;dashed=1;fontSize=10;endArrow=block;" target="hl-acr" value="AcrPull">
                     <mxGeometry relative="1" as="geometry"/>
@@ -113,13 +117,16 @@
                     <mxGeometry height="28" width="28" x="252" y="105" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-storage" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=52;spacingTop=10;fontSize=13;fontStyle=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.5;" value="Storage account • StorageV2&#xa;HTTPS only • TLS 1.2+ • Shared Key disabled" vertex="1">
-                    <mxGeometry height="210" width="330" x="300" y="230" as="geometry"/>
+                    <mxGeometry height="300" width="330" x="300" y="230" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-storage-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/storage/Storage_Accounts.svg;" value="" vertex="1">
                     <mxGeometry height="38" width="38" x="310" y="237" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-queue" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3F8;strokeColor=#0078D4;fontSize=12;fontStyle=1;" value="Queue: work-items&#xa;Producer enqueues work&#xa;Worker receives, processes, then deletes on success" vertex="1">
                     <mxGeometry height="110" width="245" x="350" y="300" as="geometry"/>
+                </mxCell>
+                <mxCell id="ll-poison" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF5F5;strokeColor=#C50F1F;fontSize=12;fontStyle=1;" value="Queue: poison messages&#xa;Permanent / exhausted failures&#xa;Retained for inspection and controlled replay" vertex="1">
+                    <mxGeometry height="100" width="245" x="350" y="420" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-env" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=50;spacingTop=10;fontSize=14;fontStyle=1;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1.5;" value="Container Apps managed environment • Consumption" vertex="1">
                     <mxGeometry height="535" width="570" x="730" y="155" as="geometry"/>
@@ -130,13 +137,13 @@
                 <mxCell id="ll-scale" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#F59F00;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Azure Queue event scale rule (KEDA)&#xa;Managed identity authentication&#xa;Poll 60 s • target 1 • minimum 0 • maximum 10" vertex="1">
                     <mxGeometry height="100" width="440" x="790" y="225" as="geometry"/>
                 </mxCell>
-                <mxCell id="ll-job" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=55;spacingTop=10;fillColor=#EBF5FB;strokeColor=#2874A6;strokeWidth=1.5;fontSize=13;fontStyle=1;" value="Event-driven Container Apps Job • no ingress&#xa;0.5 vCPU / 1 GiB • timeout 1800 s • retry limit 3" vertex="1">
+                <mxCell id="ll-job" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=55;spacingTop=10;fillColor=#EBF5FB;strokeColor=#2874A6;strokeWidth=1.5;fontSize=13;fontStyle=1;" value="Event-driven Container Apps Job • no ingress&#xa;0.5 vCPU / 1 GiB • timeout 1800 s • replica retries 0" vertex="1">
                     <mxGeometry height="245" width="440" x="790" y="365" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-job-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/other/Worker_Container_App.svg;" value="" vertex="1">
                     <mxGeometry height="42" width="42" x="800" y="372" as="geometry"/>
                 </mxCell>
-                <mxCell id="ll-worker" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#5499C7;fontSize=11;" value="Worker container&#xa;AZURE_STORAGE_ACCOUNT_NAME&#xa;AZURE_STORAGE_QUEUE_NAME&#xa;AZURE_CLIENT_ID → DefaultAzureCredential&#xa;Idempotent processing; delete message only after success" vertex="1">
+                <mxCell id="ll-worker" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#5499C7;fontSize=11;" value="Worker container&#xa;AZURE_STORAGE_ACCOUNT_NAME&#xa;Work + poison queue names&#xa;AZURE_CLIENT_ID → DefaultAzureCredential&#xa;Renew lease; queue-owned retry; quarantine failures" vertex="1">
                     <mxGeometry height="155" width="370" x="825" y="425" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-acr" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=56;fillColor=#FFFFFF;strokeColor=#6C757D;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Azure Container Registry&#xa;Worker image • Basic SKU&#xa;ARM audience token authentication" vertex="1">
@@ -145,7 +152,7 @@
                 <mxCell id="ll-acr-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/containers/Container_Registries.svg;" value="" vertex="1">
                     <mxGeometry height="40" width="40" x="1390" y="244" as="geometry"/>
                 </mxCell>
-                <mxCell id="ll-identity" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=55;fillColor=#E8F8F5;strokeColor=#117864;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="User-assigned managed identity&#xa;Storage Queue Data Contributor — queue scope&#xa;AcrPull — registry scope" vertex="1">
+                <mxCell id="ll-identity" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=55;fillColor=#E8F8F5;strokeColor=#117864;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="User-assigned managed identity&#xa;Data Contributor — work queue&#xa;Message Sender — poison queue&#xa;AcrPull — registry scope" vertex="1">
                     <mxGeometry height="115" width="430" x="350" y="610" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-identity-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/identity/Managed_Identities.svg;" value="" vertex="1">
@@ -157,7 +164,7 @@
                 <mxCell id="ll-logs-icon" parent="1" style="image;aspect=fixed;html=1;points=[];align=center;image=img/lib/azure2/analytics/Log_Analytics_Workspaces.svg;" value="" vertex="1">
                     <mxGeometry height="40" width="40" x="1390" y="578" as="geometry"/>
                 </mxCell>
-                <mxCell id="ll-failure" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF5F5;strokeColor=#C50F1F;fontSize=12;" value="Failure path: leave the message undeleted. Queue visibility timeout and job retries can deliver it again; design the worker to be idempotent." vertex="1">
+                <mxCell id="ll-failure" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF5F5;strokeColor=#C50F1F;fontSize=12;" value="Failure path: transient errors schedule bounded queue backoff; permanent errors or the fifth receive go to poison. Copy first, then delete. A crash or failed delete can cause redelivery; processing must be idempotent." vertex="1">
                     <mxGeometry height="75" width="800" x="810" y="755" as="geometry"/>
                 </mxCell>
                 <mxCell id="ll-provisioning" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#ADB5BD;fontSize=12;" value="Provisioning: foundation.bicep creates storage, environment, registry, workspace, identity, and RBAC. Build and push the worker image, then job.bicep deploys the job." vertex="1">
@@ -175,7 +182,13 @@
                 <mxCell id="ll-edge-worker-queue" edge="1" parent="1" source="ll-worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2874A6;strokeWidth=2;fontSize=11;endArrow=block;" target="ll-queue" value="receive / process / delete on success">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
+                <mxCell id="ll-edge-worker-poison" edge="1" parent="1" source="ll-worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C50F1F;strokeWidth=2;fontSize=10;endArrow=block;" target="ll-poison" value="copy failed message">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
                 <mxCell id="ll-edge-identity-queue" edge="1" parent="1" source="ll-identity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#117864;strokeWidth=1.5;dashed=1;fontSize=10;endArrow=block;" target="ll-queue" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ll-edge-identity-poison" edge="1" parent="1" source="ll-identity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#117864;strokeWidth=1.5;dashed=1;fontSize=10;endArrow=block;" target="ll-poison" value="message sender role">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
                 <mxCell id="c3cK2w-EEU_wzj5ltYiv-1" connectable="0" parent="ll-edge-identity-queue" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontSize=10;" value="queue data role" vertex="1">
