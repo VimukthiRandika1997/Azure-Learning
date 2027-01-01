@@ -26,6 +26,7 @@ Read [docs/README.md](./docs/README.md) for the system walkthrough, high-level a
 | [job.bicepparam](./job.bicepparam) | Development parameters for the job deployment. Replace the image placeholder before deploying. |
 | [modules/](./modules) | Focused wrappers around Azure Verified Modules for resource-specific settings and outputs. |
 | [worker/](./worker) | Python queue worker, dependencies, Dockerfile, and Docker build context. |
+| [worker/README.md](./worker/README.md) | Worker message contract, processing behavior, retry policy, identity, and image build instructions. |
 | [docs/README.md](./docs/README.md) | High-level and low-level system architecture and runtime walkthrough. |
 | [diagrams/architecture.drawio](./diagrams/architecture.drawio) | Editable high-level and low-level architecture diagrams with Azure service icons. |
 | [diagrams/high-level-architecture.png](./diagrams/high-level-architecture.png) | PNG export of the high-level architecture diagram. |

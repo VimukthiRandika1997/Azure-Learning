@@ -246,6 +246,7 @@ The worker is a starter: its `process_business_message` function logs message me
 - [High-level architecture PNG](../diagrams/high-level-architecture.png) and [low-level runtime PNG](../diagrams/low-level-runtime-architecture.png) — exported views of the Draw.io pages.
 - [Container Apps job module](../modules/container-app-job.bicep) — event scale rule, identity, registry, and worker configuration.
 - [Storage module](../modules/storage-queue.bicep) — storage account, work and poison queues, and queue-scoped access.
+- [Worker README](../worker/README.md) — message contract, processing behavior, visibility renewal, retries, and image build instructions.
 - [Python worker](../worker/app.py) and [Dockerfile](../worker/Dockerfile) — identity-based queue processing, retries, quarantine, and image build context.
 
 ## Reference
