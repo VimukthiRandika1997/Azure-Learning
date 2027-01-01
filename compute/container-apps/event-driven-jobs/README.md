@@ -10,11 +10,15 @@ Read [docs/README.md](./docs/README.md) for the system walkthrough, high-level a
 
 ### High-level architecture
 
-![High-level event-driven architecture](./diagrams/high-level-architecture.png)
+![Animated high-level event-driven architecture](./diagrams/high-level-architecture-flow.gif)
+
+[Static high-level PNG](./diagrams/high-level-architecture.png) · [Interactive offline walkthrough](./diagrams/architecture-animated.html)
 
 ### Low-level runtime architecture
 
-![Low-level event processing, identity, and retry flow](./diagrams/low-level-runtime-architecture.png)
+![Animated low-level event processing, identity, and retry flow](./diagrams/low-level-runtime-flow.gif)
+
+[Static low-level PNG](./diagrams/low-level-runtime-architecture.png) · [Interactive offline walkthrough](./diagrams/architecture-animated.html)
 
 ## Files
 
@@ -29,6 +33,9 @@ Read [docs/README.md](./docs/README.md) for the system walkthrough, high-level a
 | [worker/README.md](./worker/README.md) | Worker message contract, processing behavior, retry policy, identity, and image build instructions. |
 | [docs/README.md](./docs/README.md) | High-level and low-level system architecture and runtime walkthrough. |
 | [diagrams/architecture.drawio](./diagrams/architecture.drawio) | Editable high-level and low-level architecture diagrams with Azure service icons. |
+| [diagrams/architecture-animated.html](./diagrams/architecture-animated.html) | Self-contained interactive walkthrough with play, pause, step, and speed controls. |
+| [diagrams/high-level-architecture-flow.gif](./diagrams/high-level-architecture-flow.gif) | Animated four-step high-level message flow. |
+| [diagrams/low-level-runtime-flow.gif](./diagrams/low-level-runtime-flow.gif) | Animated six-step runtime message flow. |
 | [diagrams/high-level-architecture.png](./diagrams/high-level-architecture.png) | PNG export of the high-level architecture diagram. |
 | [diagrams/low-level-runtime-architecture.png](./diagrams/low-level-runtime-architecture.png) | PNG export of the low-level runtime diagram. |
 | [PLAN.md](./PLAN.md) | Approved architecture and implementation plan. |

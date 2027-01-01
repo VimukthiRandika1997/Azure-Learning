@@ -12,7 +12,9 @@ For an editable version with Azure service icons, open [architecture.drawio](../
 
 ## High-level architecture
 
-![High-level event-driven architecture](../diagrams/high-level-architecture.png)
+![Animated high-level event-driven architecture](../diagrams/high-level-architecture-flow.gif)
+
+[Static high-level PNG](../diagrams/high-level-architecture.png) · [Interactive offline walkthrough](../diagrams/architecture-animated.html)
 
 The producer sends work to an Azure Storage Queue. An event scale rule observes the queue backlog and starts one or more Container Apps Job executions. Each execution runs the worker image from ACR, accesses the queue using a user-assigned managed identity, and sends its logs to Log Analytics.
 
@@ -46,7 +48,9 @@ The job has no ingress. When the work queue is empty, the job can scale to zero.
 
 ## Low-level runtime architecture
 
-![Low-level event processing, identity, and retry flow](../diagrams/low-level-runtime-architecture.png)
+![Animated low-level event processing, identity, and retry flow](../diagrams/low-level-runtime-flow.gif)
+
+[Static low-level PNG](../diagrams/low-level-runtime-architecture.png) · [Interactive offline walkthrough](../diagrams/architecture-animated.html)
 
 The runtime combines queue polling, job execution, worker authentication, and message acknowledgement. The queue scale rule uses the identity to inspect queue depth. The worker uses the same identity to receive and delete messages through the Storage SDK.
 
@@ -243,6 +247,8 @@ The worker is a starter: its `process_business_message` function logs message me
 - [Project deployment README](../README.md) — prerequisites, deployment commands, and verification steps.
 - [Approved infrastructure plan](../PLAN.md) — design choices and planned resources.
 - [Editable Azure-icon diagrams](../diagrams/architecture.drawio) — two-page Draw.io source.
+- [Interactive architecture walkthrough](../diagrams/architecture-animated.html) — self-contained offline player with play, pause, step, and speed controls.
+- [High-level flow GIF](../diagrams/high-level-architecture-flow.gif) and [low-level runtime flow GIF](../diagrams/low-level-runtime-flow.gif) — animated numbered steps.
 - [High-level architecture PNG](../diagrams/high-level-architecture.png) and [low-level runtime PNG](../diagrams/low-level-runtime-architecture.png) — exported views of the Draw.io pages.
 - [Container Apps job module](../modules/container-app-job.bicep) — event scale rule, identity, registry, and worker configuration.
 - [Storage module](../modules/storage-queue.bicep) — storage account, work and poison queues, and queue-scoped access.
