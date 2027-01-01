@@ -2,11 +2,19 @@
 
 This example deploys Azure Storage work and poison queues and an Azure Container Apps event-driven Job. The job scales from the work queue, uses a user-assigned managed identity for queue access and ACR image pulls, and sends logs to Log Analytics.
 
-The resource flow follows Microsoft's [event-driven jobs tutorial](https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/container-apps/tutorial-event-driven-jobs.md). The custom Python worker in [worker/](./worker) uses managed identity for queue access. Microsoft's tutorial sample uses a connection string and is not used unchanged by this setup.
+The custom Python worker in [worker/](./worker) uses managed identity for queue access.
 
 ## Architecture
 
 Read [docs/README.md](./docs/README.md) for the system walkthrough, high-level and low-level diagrams, identity permissions, and deployment sequence. The editable Azure-icon diagrams are in [diagrams/architecture.drawio](./diagrams/architecture.drawio).
+
+### High-level architecture
+
+![High-level event-driven architecture](./diagrams/high-level-architecture.png)
+
+### Low-level runtime architecture
+
+![Low-level event processing, identity, and retry flow](./diagrams/low-level-runtime-architecture.png)
 
 ## Files
 
@@ -20,6 +28,8 @@ Read [docs/README.md](./docs/README.md) for the system walkthrough, high-level a
 | [worker/](./worker) | Python queue worker, dependencies, Dockerfile, and Docker build context. |
 | [docs/README.md](./docs/README.md) | High-level and low-level system architecture and runtime walkthrough. |
 | [diagrams/architecture.drawio](./diagrams/architecture.drawio) | Editable high-level and low-level architecture diagrams with Azure service icons. |
+| [diagrams/high-level-architecture.png](./diagrams/high-level-architecture.png) | PNG export of the high-level architecture diagram. |
+| [diagrams/low-level-runtime-architecture.png](./diagrams/low-level-runtime-architecture.png) | PNG export of the low-level runtime diagram. |
 | [PLAN.md](./PLAN.md) | Approved architecture and implementation plan. |
 
 ## Prerequisites
@@ -126,7 +136,7 @@ Fix the cause before replaying. Decode `originalContentBase64` for an envelope, 
 
 ## Resource settings
 
-- Storage uses `StorageV2`, Standard LRS, HTTPS-only traffic, TLS 1.2 minimum, no anonymous blob access, and no Shared Key authorization. Its service endpoint is public in this tutorial-sized deployment; queue access is controlled by Entra ID RBAC.
+- Storage uses `StorageV2`, Standard LRS, HTTPS-only traffic, TLS 1.2 minimum, no anonymous blob access, and no Shared Key authorization. Its service endpoint is public in this baseline deployment; queue access is controlled by Entra ID RBAC.
 - The job has no ingress. Its user-assigned identity has `Storage Queue Data Contributor` on the work queue, `Storage Queue Data Message Sender` on the poison queue, and `AcrPull` on the registry.
 - ACR uses the Basic SKU and ARM audience token authentication for managed-identity pulls.
 - The Container Apps environment uses the Consumption workload profile and writes logs to Log Analytics.
@@ -142,7 +152,6 @@ az group delete --name <resource-group>
 
 ## References
 
-- [Microsoft tutorial: Deploy an event-driven job by using Azure Container Apps](https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/container-apps/tutorial-event-driven-jobs.md)
 - [Managed identities in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/managed-identity)
 - [Scaling in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
 - [Container Apps Jobs Bicep reference](https://learn.microsoft.com/en-us/azure/templates/microsoft.app/jobs)

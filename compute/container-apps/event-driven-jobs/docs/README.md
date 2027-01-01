@@ -6,11 +6,13 @@ Think of the work queue as a mailbox and the Container Apps Job as a worker that
 
 The Bicep templates create the Azure resources and job configuration. The Python worker source is in [worker/](../worker); its container image is built and pushed separately.
 
-This guide explains how the Azure Storage Queue and Azure Container Apps Job work together to process asynchronous work. It follows the resource and runtime flow in Microsoft's [event-driven jobs tutorial](https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/container-apps/tutorial-event-driven-jobs.md), with Entra ID and managed identity used for queue access and image pulls.
+This guide explains how the Azure Storage Queue and Azure Container Apps Job work together to process asynchronous work, using Entra ID and managed identity for queue access and image pulls.
 
 For an editable version with Azure service icons, open [architecture.drawio](../diagrams/architecture.drawio) in diagrams.net or a Draw.io editor. The file has separate high-level and low-level pages.
 
 ## High-level architecture
+
+![High-level event-driven architecture](../diagrams/high-level-architecture.png)
 
 The producer sends work to an Azure Storage Queue. An event scale rule observes the queue backlog and starts one or more Container Apps Job executions. Each execution runs the worker image from ACR, accesses the queue using a user-assigned managed identity, and sends its logs to Log Analytics.
 
@@ -43,6 +45,8 @@ flowchart LR
 The job has no ingress. When the work queue is empty, the job can scale to zero. The same user-assigned identity is configured for queue access and ACR image pulls. It can process and delete work messages, but can only send messages to the poison queue.
 
 ## Low-level runtime architecture
+
+![Low-level event processing, identity, and retry flow](../diagrams/low-level-runtime-architecture.png)
 
 The runtime combines queue polling, job execution, worker authentication, and message acknowledgement. The queue scale rule uses the identity to inspect queue depth. The worker uses the same identity to receive and delete messages through the Storage SDK.
 
@@ -161,7 +165,7 @@ For an unchanged large poison message, use its saved body as `$originalContent` 
 | Worker container | User-assigned identity receives/deletes work and writes poison copies | `Storage Queue Data Contributor` on work queue; `Storage Queue Data Message Sender` on poison queue |
 | Container Apps image pull | User-assigned identity authenticates to pull the private image | ACR, with `AcrPull` |
 
-The account disables Shared Key authorization, so the worker must not use a Storage connection string or account key. The tutorial's sample worker uses a connection string and needs to be adapted before deployment. This baseline uses public service endpoints; network access is controlled by Entra ID and resource-scoped RBAC.
+The account disables Shared Key authorization, so the worker uses a managed identity instead of a Storage connection string or account key. This baseline uses public service endpoints; network access is controlled by Entra ID and resource-scoped RBAC.
 
 ### Grant queue access to your CLI user
 
@@ -215,7 +219,7 @@ Deployment is split into infrastructure and job phases because the registry has 
 3. [job.bicep](../job.bicep) deploys the event-triggered job with the image, scale rule, identity, and worker environment variables.
 4. Enqueue a valid test message, confirm a successful execution, inspect the logs, and verify that the message is removed only after successful processing. Exercise a transient failure and a permanent failure to confirm retry and poison handling before using real workloads.
 
-The current tutorial-sized defaults are:
+The current default configuration values are:
 
 | Setting | Default |
 | --- | --- |
@@ -239,12 +243,12 @@ The worker is a starter: its `process_business_message` function logs message me
 - [Project deployment README](../README.md) — prerequisites, deployment commands, and verification steps.
 - [Approved infrastructure plan](../PLAN.md) — design choices and planned resources.
 - [Editable Azure-icon diagrams](../diagrams/architecture.drawio) — two-page Draw.io source.
+- [High-level architecture PNG](../diagrams/high-level-architecture.png) and [low-level runtime PNG](../diagrams/low-level-runtime-architecture.png) — exported views of the Draw.io pages.
 - [Container Apps job module](../modules/container-app-job.bicep) — event scale rule, identity, registry, and worker configuration.
 - [Storage module](../modules/storage-queue.bicep) — storage account, work and poison queues, and queue-scoped access.
 - [Python worker](../worker/app.py) and [Dockerfile](../worker/Dockerfile) — identity-based queue processing, retries, quarantine, and image build context.
 
 ## Reference
 
-- [Microsoft tutorial: Deploy an event-driven job by using Azure Container Apps](https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/container-apps/tutorial-event-driven-jobs.md)
 - [Managed identities in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/managed-identity)
 - [Scaling in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
